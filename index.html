@@ -553,8 +553,8 @@ document.addEventListener('pointerdown',chartTap);document.addEventListener('poi
 
 /* ================= ЭКРАНЫ ================= */
 let TAB='home';
-function render(){CH=[];$('#app').innerHTML=`<div class="wrap">${({home:vHome,machines:vMachines,log:vLog,goal:vGoal,food:vFood})[TAB]()}</div>`;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===TAB))}
-const header=t=>`<div class="top"><h1>${t}</h1><div class="r"><div class="sync" id="syncbox">${syncHTML()}</div><button class="help" data-act="onb" aria-label="Подсказка">${ico("help",22)}</button></div></div>`;
+function render(){CH=[];$('#app').innerHTML=`<div class="wrap screen-${TAB}">${({home:vHome,machines:vMachines,log:vLog,goal:vGoal,food:vFood})[TAB]()}</div>`;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===TAB))}
+const header=(t,caption)=>`<div class="top"><div class="page-title">${caption?`<span class="eyebrow">${esc(caption)}</span>`:''}<h1>${t}</h1></div><div class="r"><div class="sync" id="syncbox">${syncHTML()}</div><button class="help" data-act="onb" aria-label="Подсказка">${ico("help",22)}</button></div></div>`;
 
 function vHome(){
   const g=gyms(),last=g.filter(hasStrength).pop(),nd=nextDay(),P=PTITLE[nd];
@@ -567,18 +567,17 @@ function vHome(){
       sore=`<div class="card"><h3>${NI('bandage',18)} Как мышцы после ${fmtShort(last.date)}?</h3><p class="tiny">По ответу приложение подстроит вес и подходы.</p><div class="sore">${[['0','нет'],['1','чуть'],['2','терпимо'],['3','заметно'],['4','сильно'],['5','еле хожу']].map(([n,l],i)=>`<button data-act="sore" data-v="${n}" style="background:${cols[i]}">${n}<small>${l}</small></button>`).join('')}</div></div>`}
     else if(S.sore[today()]>=4)sore=`<div class="rec y"><b>Сегодня восстанавливаемся.</b> Прогулка 30–40 мин или спокойный бассейн, тёплый душ, сон 7–8 часов, белок. Следующую тренировку приложение сделает полегче.</div>`}
   const draft=lsGet(LSD),w=curW(),st=S.weights.length?[...S.weights].sort((a,b)=>a.d<b.d?-1:1)[0].kg:S.profile.w;
-  const list=programFor(nd).map(e=>short(EX[e].name)).join(' · ');
-  return header('Мой зал')+`
+  const plan=programFor(nd);
+  return header('Мой зал',dt(today()).toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'}))+`
   ${draft?`<div class="card" style="border-color:#4ade8066;background:linear-gradient(135deg,#4ade8022,transparent)"><div class="row between"><div><h3>${ico("pause",18)} Тренировка не закончена</h3><span class="tiny">${fmtD(draft.date)} · отмечено подходов: ${countDone(draft)}</span></div><button class="btn acc sm" data-act="resume">Продолжить</button></div></div>`:''}
   ${sore}
-  <div class="card hero">
-    <div class="row between"><span class="pill" style="background:#ffffff33;color:#fff">Следующая</span><span class="tiny">неделя ${weekNo()}</span></div>
-    <h2 style="margin:10px 0 2px;font-size:24px">${P.t}</h2><div class="muted">${P.s} + кардио</div>
-    <p class="tiny" style="margin-top:8px">${list}</p>
-    <button class="btn full" data-act="preview" data-day="${nd}" style="margin-top:6px">Посмотреть план →</button>
-    <div class="week">${wk}</div>
-  </div>
-  ${homeAch()}
+  <section class="session-cover">
+   <div class="cover-copy"><span class="eyebrow">Следующая тренировка · неделя ${weekNo()}</span>
+   <h2>Программа <em>${nd}</em></h2><p>${P.s} + кардио</p></div>
+   <div class="cover-action"><button class="btn" data-act="preview" data-day="${nd}">Открыть план ${ico('right',16)}</button><span>Упражнений · ${plan.length}</span></div>
+  </section>
+  <section class="training-week"><div class="row between"><h2>Твоя неделя</h2><span>${fmtShort(mon)} — ${fmtShort(addDays(mon,6))}</span></div><div class="week">${wk}</div></section>
+  <h2>Быстрые действия</h2>
   <div class="quick">
     <button class="q1" data-act="cardioOnly" data-ex="treadmill"><em>${NI('sneaker',30)}</em>Только кардио<small>дорожка, эллипс, вело</small></button>
     <button class="q2" data-act="cardioOnly" data-ex="pool"><em>${NI('pool',30)}</em>Бассейн<small>время и метры</small></button>
@@ -590,6 +589,7 @@ function vHome(){
     <div class="tile v"><b>${gyms().filter(hasStrength).length}</b><span>силовых всего</span></div>
     <div class="tile g"><b>${st-w>0?'−'+r1(st-w):'0'}</b><span>кг сброшено</span></div>
   </div>
+  ${homeAch()}
   <h2>${NI('moon',20)} Восстановление после зала</h2>
   <details><summary>Почему болит на следующий день</summary><p>Это крепатура — микротравмы мышц от непривычной нагрузки. Пик через 24–48 часов. Не вредно, но мешает ходить в зал — поэтому дозируем.</p><p><b>Хорошая новость:</b> через 2–3 недели регулярных тренировок боль становится намного слабее. Главное — без больших перерывов.</p></details>
   <details><summary>7 правил для старта</summary><ol><li><b>Первые 2 недели — по 2 подхода</b>, запас 3–4 повтора. Приложение ставит это само.</li><li><b>Разминка 7–10 минут</b> на велосипеде или дорожке.</li><li>Новый вес — только когда все подходы идут легко (приложение подскажет).</li><li>2 тренировки в неделю с перерывом 2–3 дня.</li><li>На следующий день — <b>двигаться</b>: прогулка, бассейн.</li><li>Белок ~${nutr().prot} г в день и сон 7–8 часов.</li><li>Тёплый душ вечером после тренировки.</li></ol></details>
@@ -602,7 +602,7 @@ function homeAch(){const X=xpInfo(),n=nextAch(),got=Object.keys(S.profile.ach||{
   return h+`</div>`}
 function vMachines(){
   const order=['legs','back','chest','arms','core','pull','cardio','pool','custom'];
-  let out=header('Тренажёры')+`<div class="legend"><span><i class="m"></i>красным — мышцы, которые работают</span><span><i class="a"></i>стрелка — направление движения</span></div>
+  let out=header('Тренажёры', 'В каталоге · '+Object.keys(EX).length)+`<div class="legend"><span><i class="m"></i>красным — мышцы, которые работают</span><span><i class="a"></i>стрелка — направление движения</span></div>
 `;
   for(const g of order){const items=Object.entries(EX).filter(([k,e])=>e.g===g);if(!items.length)continue;
     out+=`<h2 class="grp" style="--gc:${GRP[g].c}">${GRP[g].t}</h2><div class="mgrid">${items.map(([k,e])=>`<button class="mcard" data-act="info" data-ex="${k}">${svgFor(k)}<b>${esc(e.name)}</b><small>${e.range?e.range.join('–')+(e.type==='t'?' с':' повт.'):e.fields?'Кардиотренировка':esc(GRP[e.g].t)}</small></button>`).join('')}</div>`}
@@ -613,7 +613,7 @@ let LOGSEL='lat_pulldown',LOGMODE='list',OPEN=null;
 function vLog(){
   let body='';
   if(LOGMODE==='list'){const ss=sorted().reverse();
-    if(!ss.length)body=`<div class="card"><p>Пока пусто. Открой план на главной и начни тренировку — здесь появится история.</p></div>`;
+    if(!ss.length)body=`<div class="card empty-log">${NI('journal',38)}<h2>Первая запись</h2><p>Заверши тренировку, и здесь появятся её упражнения, подходы и рабочие веса.</p><button class="btn ghost" data-tab-go="home">К плану тренировки ${ico('right',16)}</button></div>`;
     else body=ss.map(s=>{const open=OPEN===s.id;let det='';
       if(open){det=(s.items||[]).map(it=>{const E=EX[it.ex];if(!E)return '';const v=it.sets.map(x=>E.type==='t'?`${x.t}с`:E.type==='r'?`${x.r}`:`${x.w}×${x.r}`).join(' · ');const eff=E.type==='a'?` <span class="pill">сам: ${r1(bwOn(s.date)-topSet(it.ex,it.sets))} кг</span>`:'';return `<tr><td>${esc(short(E.name))}${eff}</td><td>${v}</td></tr>`}).join('');
         det+=(s.cardio||[]).map(c=>`<tr><td>${NI(CICON[c.ex]||'heart',15)} ${esc(short(EX[c.ex]?EX[c.ex].name:c.ex))}</td><td>${c.min||0} мин${c.speed?` · ${c.speed} км/ч`:''}${c.incline?` · ${c.incline}%`:''}${c.level?` · ур.${c.level}`:''}${c.km?` · ${c.km} км`:''}${c.m?` · ${c.m} м`:''}${c.style?` · ${esc(c.style)}`:''}${c.pulse?` · ${c.pulse}`:''}</td></tr>`).join('');
@@ -634,7 +634,7 @@ function vLog(){
       else if(E.type==='r')ch=`<h3>Лучший подход, повторы</h3>`+chart(h.map(x=>({x:x.date,y:topSet(LOGSEL,x.sets)})),{unit:'повт.',color:col});
       else ch=`<h3>Рабочий вес, кг</h3>`+chart(h.map(x=>({x:x.date,y:topSet(LOGSEL,x.sets),l:'× '+x.sets.map(s=>s.r).join('/')})),{unit:'кг',color:col})}
     body=`<div class="card"><label class="f">Упражнение</label><select data-act="logsel">${opts}</select><div style="margin-top:12px">${ch}</div>${note?`<p class="tiny">${note}</p>`:''}</div>`}
-  return header('Журнал')+`<div class="seg"><button data-act="logmode" data-v="list" class="${LOGMODE==='list'?'on':''}">История</button><button data-act="logmode" data-v="prog" class="${LOGMODE==='prog'?'on':''}">Прогресс</button></div>`+body+
+  return header('Журнал','Записей · '+S.sessions.length)+`<div class="seg"><button data-act="logmode" data-v="list" class="${LOGMODE==='list'?'on':''}">История</button><button data-act="logmode" data-v="prog" class="${LOGMODE==='prog'?'on':''}">Прогресс</button></div>`+body+
    `<details><summary>${NI('cloud',18)} Резервная копия</summary><p class="tiny">Записи хранятся на телефоне. Раз в пару недель сохраняй копию — например, отправь себе в Telegram «Избранное». Пригодится при смене телефона.</p><button class="btn sm cool" data-act="export">Сохранить копию</button>
    <textarea id="imp" rows="3" placeholder="Вставь сюда сохранённый текст для восстановления" style="margin-top:10px"></textarea><button class="btn sm" data-act="import" style="margin-top:6px">Восстановить из текста</button></details>`;
 }
@@ -673,8 +673,8 @@ function vGoal(){
   }).join('');
   const activeGoals=S.profile.goals.filter(k=>GOALS[k]?.add);
   const seg=`<div class="seg" style="margin-bottom:12px"><button data-act="gmode" data-v="goals" class="${GMODE==='goals'?'on':''}">${NI('target',16)} Цели</button><button data-act="gmode" data-v="ach" class="${GMODE==='ach'?'on':''}">${NI('trophy',16)} Ачивки</button></div>`;
-  if(GMODE==='ach')return header('Цели')+seg+vAch();
-  return header('Цели')+seg+`
+  if(GMODE==='ach')return header('Ачивки','Коллекция наград')+seg+vAch();
+  return header('Цели','Активные цели · '+S.profile.goals.length)+seg+`
   <section class="route-card"><div class="route-cover"><span class="section-kicker">Главная цель</span><h2>Подтягивания</h2><p>Пройдено этапов · ${st.filter(step=>step[1]).length} из ${st.length}</p>
   <div class="route-track" aria-hidden="true">${st.map((step,i)=>`<i class="${step[1]?'complete':i===cur?'current':''}"></i>`).join('')}</div></div>
   <div class="route-next"><span class="section-kicker">${cur>=0?`Этап ${cur+1} из ${st.length}`:'Все этапы пройдены'}</span><h3>${cur>=0?esc(st[cur][0]):'Цель достигнута'}</h3>
@@ -943,7 +943,7 @@ function adaptive(){
   return {formula:n.tdee,obs:obs&&Math.round(obs),tdee,w,logged,kcal,def,rate}}
 /* ---- экраны ---- */
 let FDATE=null,FMODE='diary';
-function vFood(){return header('Питание')+`<div class="seg" style="margin-bottom:10px"><button data-act="fmode" data-v="diary" class="${FMODE==='diary'?'on':''}">${NI('journal',16)} Дневник</button><button data-act="fmode" data-v="tips" class="${FMODE==='tips'?'on':''}">${NI('apple',16)} Норма и советы</button></div>`+(FMODE==='diary'?vDiary():vTips())}
+function vFood(){return header('Питание',fmtD(FDATE||today()))+`<div class="seg" style="margin-bottom:10px"><button data-act="fmode" data-v="diary" class="${FMODE==='diary'?'on':''}">${NI('journal',16)} Дневник</button><button data-act="fmode" data-v="tips" class="${FMODE==='tips'?'on':''}">${NI('apple',16)} Норма и советы</button></div>`+(FMODE==='diary'?vDiary():vTips())}
 function ring(val,max,size=120,col='#4ade80'){const r=size/2-9,c=2*Math.PI*r,p=Math.min(1,max?val/max:0);
   return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#ffffff1a" stroke-width="10"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${val>max*1.05?'#f87171':col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${R2(c*p)} ${R2(c)}" transform="rotate(-90 ${size/2} ${size/2})" style="filter:drop-shadow(0 0 4px ${col})"/></svg>`}
 const R2=v=>Math.round(v*10)/10;
@@ -1178,8 +1178,8 @@ function renderCel(){if(!CELQ.length){$('#cel').innerHTML='';return}const list=C
 /* ================= ЗНАКОМСТВО ================= */
 const ONB=[
  ['star','linear-gradient(135deg,#ff7a3d,#c026d3)','Привет! Это твой дневник зала','Здесь план тренировок, подсказки по весу, картинки тренажёров, цели и питание. Пролистай — 30 секунд, и всё будет понятно. Вернуться сюда можно кнопкой <b>?</b> в правом верхнем углу.'],
- ['home','linear-gradient(135deg,#ff4d6d,#ff7a3d)','Главная','Верхняя карточка — твоя следующая тренировка (A и B чередуются). Под ней — неделя: белый кружок = силовая, голубой = кардио. Ниже быстрые кнопки: только кардио, бассейн, вес, тренажёры.'],
- ['eye','linear-gradient(135deg,#22c55e,#0f766e)','Сначала план — потом старт','«Посмотреть план» только показывает упражнения — <b>ничего не записывается</b>. Нажми на картинку, чтобы узнать, как делать. Выбери кардио внизу и жми «▶ Начать».'],
+ ['home','linear-gradient(135deg,#ff4d6d,#ff7a3d)','Главная','Верхняя карточка — твоя следующая тренировка (A и B чередуются). Под ней — неделя: светлый кружок — силовая, золотой — кардио. Ниже быстрые кнопки: только кардио, бассейн, вес, тренажёры.'],
+ ['eye','linear-gradient(135deg,#22c55e,#0f766e)','Сначала план — потом старт','«Открыть план» только показывает упражнения — <b>ничего не записывается</b>. Нажми на картинку, чтобы узнать, как делать. Выбери кардио внизу и жми «▶ Начать».'],
  ['check','linear-gradient(135deg,#16a34a,#4ade80)','Отмечай подходы галочкой','Вес и повторы уже подсказаны серым. Сделал — нажми <b>✓</b>: значения подставятся, запустится таймер отдыха. Сделал по-другому — впиши свои цифры. Сохраняются <b>только отмеченные</b> подходы. В конце — «Завершить».'],
  ['heart','linear-gradient(135deg,#38bdf8,#2563eb)','Кардио-блок','В конце тренировки — отдельный блок: дорожка, эллипс, велосипед, гребля, бассейн. Добавь нужное, впиши минуты и нажми «Отметить: сделано». Приложение каждый раз чуть прибавляет нагрузку.'],
  ['target','linear-gradient(135deg,#facc15,#f97316)','Цели','Подтягивания и вес — всегда. Включи <b>пресс</b>, <b>руки</b> или <b>бёдра</b> — их упражнения сами добавятся в тренировки. По мере успехов на турнике программа добавляет негативы и подтягивания.'],

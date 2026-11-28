@@ -134,3 +134,67 @@ img.scene {aspect-ratio:auto;background:#dbd9d2;object-fit:contain;border-radius
 .goal-exercise i {color:var(--o);font-size:21px}
 .waist-reading {margin:12px 0}.waist-reading b {font-size:27px}
 .waist-panel label {margin-top:12px}
+
+/* Общая типографика и поверхности дневника */
+@font-face {
+  font-family:"Oswald Gym";font-style:normal;font-weight:600;font-display:swap;
+  src:url("oswald-semibold.ttf") format("truetype");
+}
+:root {
+  --display:"Oswald Gym","Arial Narrow",Roboto,sans-serif;
+  --bg:#131415;--card:#202123;--card2:#292a2c;--line:#37383a;--ink:#faf6ef;
+  --ink2:#cdc9c3;--ink3:#aaa7a1;--o:#ff784f;
+}
+body {padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+.wrap {padding:20px 16px 28px}
+.top {margin:0 0 16px;padding-bottom:14px;border-bottom:1px solid var(--line);align-items:center}
+.page-title {min-width:0}
+.eyebrow {display:block;color:#e6aa89;font-size:11px;font-weight:750;letter-spacing:.09em;text-transform:uppercase}
+h1,h2,.tile b,.blockh,.rank-number {font-family:var(--display);font-weight:600;letter-spacing:-.015em}
+.top h1 {font-size:clamp(32px,8.8vw,47px);line-height:1.12;text-transform:uppercase;margin-top:4px}
+.top h1::before {display:none}
+h2 {font-size:clamp(20px,5vw,25px)}
+.top .help {width:34px;height:34px;border-radius:50%;color:#cfcac3}
+.top .sync {font-size:11px}
+.session-cover {position:relative;overflow:hidden;border-radius:18px;border:1px solid #4d413c;color:#fff5e9;min-height:232px;display:flex;justify-content:space-between;flex-direction:column;padding:21px 18px 16px;background-color:#231d1b;background-image:linear-gradient(0deg,#151414f5,transparent 58%),linear-gradient(90deg,#181616d9,transparent 80%),url('workout-cover.webp');background-size:cover;background-position:72% center}
+.cover-copy h2 {font-size:clamp(33px,10vw,58px);line-height:1.12;margin:10px 0 6px;text-transform:uppercase}
+.cover-copy h2 em {color:#ff855f;font-style:normal}
+.cover-copy p {font-size:14px;color:#e0dbd5}
+.cover-action {display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:20px}
+.cover-action .btn,.btn.acc {background:#ff8058;color:#211712;border-radius:11px}
+.cover-action .btn {min-height:44px;gap:16px}
+.cover-action>span,.training-week>.row>span {color:#beb9b3;font-size:12px}
+.training-week {margin:16px 0 20px;padding:0 0 16px;border-bottom:1px solid var(--line)}
+.training-week h2 {margin:0}
+.training-week .week {margin:10px 0 0;padding:0;border:0;gap:4px}
+.training-week .week div {background:#202123;border-radius:10px;padding:5px 0;color:#c9c6c2}
+.training-week .week i {width:25px;height:25px;font-size:14px;background:none;color:var(--ink)}
+.training-week .week .s,.training-week .week .cd {background:#f3e4d2;color:#35221b}
+.training-week .week .cd {background:#ffc480}
+.training-week .week .t {outline:2px solid #ff855e;outline-offset:-1px}
+.quick {margin:8px 0 16px;gap:8px}
+.quick button {display:grid;grid-template-columns:30px minmax(0,1fr);align-content:center;align-items:center;column-gap:8px;row-gap:2px;min-height:72px;font-size:14px}
+.quick em {grid-row:1 / 3;margin:0}.quick small {grid-column:2;font-size:11px}
+.card,details,.badge,.mcard {border-radius:14px}
+.mcard {background:#232426;border-color:#3a3938}
+.mcard b {font-size:15px;margin:11px 11px 4px}
+.mcard small {margin-inline:11px;color:#c2beb7}
+.grp {gap:9px}.grp::before {height:15px;width:5px;transform:skew(-12deg)}
+.seg {background:#27282a;border:1px solid #38393b;border-radius:13px;padding:4px}
+.seg button {border-radius:9px}
+.seg button.on {background:#f3e9dc;color:#261e1a}
+.empty-log {padding:24px 18px;background:linear-gradient(125deg,#322b27,#1e1f20 76%)}
+.empty-log h2 {font-size:26px;margin:12px 0 6px}
+.empty-log p {color:var(--ink2);margin:0 0 16px}
+.sess {border-left:3px solid #d18d6d}
+.screen-food>.top {border:1px solid #49423a;border-radius:16px;padding:18px;min-height:124px;background:linear-gradient(90deg,#191919e8,#19191988 58%,#1919194d),url('nutrition-cover.webp') center/cover}
+.screen-food>.top .r {align-self:flex-start;background:#19191ae8;border-radius:20px;padding-left:8px}
+.screen-food .top h1 {font-size:clamp(36px,9vw,49px)}
+.route-cover h2,.rank-card h2 {text-transform:uppercase}
+.modal h2,.onb h1 {font-family:var(--display);font-weight:600}
+.nav {left:8px;right:8px;bottom:max(6px,env(safe-area-inset-bottom));max-width:624px;margin:auto;padding:4px;border:1px solid #434346;border-radius:17px;background:#252628f5;box-shadow:0 5px 18px #0007}
+.nav button {min-height:48px;border-radius:12px;gap:2px;color:#bab7b1}
+.nav button.on {background:#463028;color:#ffb08e}
+.nav .ico {width:22px;height:22px}
+@media(max-width:360px){.wrap{padding-inline:10px}.quick button{padding:9px 7px;column-gap:5px}.nav{left:4px;right:4px}.session-cover{min-height:210px}.top .sync{font-size:10px}}
+@media(min-width:520px){.session-cover{min-height:264px;padding:28px}.cover-copy h2{margin-top:17px}}
