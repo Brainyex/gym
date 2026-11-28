@@ -46,7 +46,7 @@ h2 {margin-top:27px}
 .grid2,.mgrid {grid-template-columns:repeat(2,minmax(0,1fr))}
 .grid3,.bgrid {grid-template-columns:repeat(3,minmax(0,1fr))}
 .row>*,.sets>*,.hdr>* {min-width:0}
-.mcard {padding:0 0 12px;border-radius:10px;overflow:hidden;align-self:stretch;display:flex;flex-direction:column;contain-intrinsic-size:auto 164px}
+.mcard {padding:0 0 12px;border-radius:10px;overflow:hidden;align-self:stretch;display:flex;flex-direction:column}
 .mcard b {margin:10px 10px 3px;font-size:14px}
 .mcard small {margin:0 10px}
 img.scene {aspect-ratio:auto;background:#dbd9d2;object-fit:contain;border-radius:8px}

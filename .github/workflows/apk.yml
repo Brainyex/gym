@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      prerelease:
+        description: Опубликовать APK ветки как предварительный выпуск
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
@@ -174,8 +179,10 @@ jobs:
           name: apk
           path: MoyZal-*.apk
       - uses: softprops/action-gh-release@v2
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || inputs.prerelease
         with:
+          prerelease: ${{ github.ref != 'refs/heads/main' }}
+          make_latest: ${{ github.ref == 'refs/heads/main' }}
           tag_name: v1.${{ github.run_number }}
           name: Мой зал 1.${{ github.run_number }}
           files: MoyZal-*.apk
