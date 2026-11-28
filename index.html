@@ -208,6 +208,19 @@ img.scene{width:100%;height:auto;content-visibility:auto;aspect-ratio:4/3;border
 .nav button.on i{opacity:1!important}
 .onb .ic{background:#0b0d12!important;border:1px solid #2a3142}
 
+/* Retro training manual */
+.mcard svg.mach{width:100%;height:auto;display:block;border-radius:11px}
+svg.mach .fig{filter:drop-shadow(0 1px 0 #292b29) drop-shadow(1px 0 0 #292b29) drop-shadow(-1px 0 0 #292b29)}
+svg.mach .fig .shirt{stroke:#28658a}
+svg.mach .fig .pn,svg.mach .fig .pnf,svg.mach .fig .th,svg.mach .fig .shn{stroke:#245575}
+svg.mach .fig .ua,svg.mach .fig .fa{stroke:#367da1}
+svg.mach .fig .waist{stroke:#d9a83e}
+svg.mach .fig .shoe,svg.mach .fig .shof{stroke:#493d30}
+svg.mach .fr{stroke:#4c5552;stroke-width:7}
+svg.mach .frh{stroke:#b7bcb0;opacity:.85}
+svg.mach .pd{stroke:#783f32}
+svg.mach .pf{fill:#783f32;stroke:#49372d;stroke-width:1}
+svg.mach .mu{fill:#f2b23e;opacity:.45;filter:none}
 </style>
 </head>
 <body>
@@ -276,7 +289,7 @@ function aCirc(cls,fn,r,A,B,dur){const a=fn(A),b=fn(B);const an=(k,i)=>a[i]!==b[
   return `<circle class="${cls}" cx="${R(a[0])}" cy="${R(a[1])}" r="${r}">${an('cx',0)}${an('cy',1)}</circle>`}
 function aMus(fn,rx,ry,rot,A,B,dur){const a=fn(A),b=fn(B);const an=(k,i)=>a[i]!==b[i]?`<animate attributeName="${k}" dur="${dur}s" values="${R(a[i])};${R(b[i])};${R(a[i])}" ${SPL}/>`:'';
   return `<ellipse class="mu" cx="${R(a[0])}" cy="${R(a[1])}" rx="${rx}" ry="${ry}" transform="rotate(${rot} ${R(a[0])} ${R(a[1])})">${an('cx',0)}${an('cy',1)}<animate attributeName="opacity" dur="${dur}s" values=".25;1;.25" ${SPL}/></ellipse>`}
-const SK='#f1bf92',SKF='#c98f62',HAIR='#3a2a20';
+const SK='#f1bf92',SKF='#c98f62',HAIR='#e4b34e';
 function headG(a,b,dur,front,f){
   const an=(a[0]!==b[0]||a[1]!==b[1])?`<animateTransform attributeName="transform" type="translate" dur="${dur}s" values="${q(a)};${q(b)};${q(a)}" ${SPL}/>`:'';
   const face=front?`<circle cx="-10" cy="1.5" r="2.4" fill="${SKF}"/><circle cx="10" cy="1.5" r="2.4" fill="${SKF}"/><circle r="10.5" fill="${SK}"/><circle cx="-3.8" cy="0" r="1.6" fill="#1b1b1b"/><circle cx="3.8" cy="0" r="1.6" fill="#1b1b1b"/><circle cx="-6" cy="3.5" r="2" fill="#ff8a7a" opacity=".45"/><circle cx="6" cy="3.5" r="2" fill="#ff8a7a" opacity=".45"/><path d="M-4 4.6 Q0 8.2 4 4.6" stroke="#7a2e1e" stroke-width="1.6" fill="none" stroke-linecap="round"/>`
@@ -424,7 +437,7 @@ function svgForOld(id){
   if(SVGCACHE[k2])return SVGCACHE[k2];
   const s=DR[key],A=ps(s.A),B=Object.assign({},A,ps(s.B||'')),d=s.dur||2.6;
   const mus=(s.mu||[]).map(m=>aMus(m[0],m[1],m[2],m[3],A,B,d)).join('');
-  const out=`<svg class="mach" viewBox="0 0 200 140" style="--pc:${GRP[g].pc}" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="140" rx="14" fill="url(#bg-${g})"/><ellipse cx="100" cy="131" rx="84" ry="5" fill="#000" opacity=".4"/>${s.st||''}${s.pre?s.pre(A,B,d):''}${figure(A,B,d,s.front,s.face||1)}${mus}${s.post?s.post(A,B,d):''}</svg>`;
+  const out=`<svg class="mach" viewBox="0 0 200 140" style="--pc:${GRP[g].pc}" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="140" rx="14" fill="#e5d4a7"/><path d="M0 104 H200 M0 108 H200 M16 108 V12 H184 V108" fill="none" stroke="#9a8d69" stroke-width="1" opacity=".55"/><path d="M0 132 H200" stroke="#827456" stroke-width="2"/><ellipse cx="100" cy="131" rx="84" ry="5" fill="#453b28" opacity=".22"/>${s.st||''}${s.pre?s.pre(A,B,d):''}${figure(A,B,d,s.front,s.face||1)}${mus}${s.post?s.post(A,B,d):''}</svg>`;
   return SVGCACHE[k2]=out;
 }
 
@@ -512,7 +525,7 @@ const NC={home:'#ff9a5c',dumbbell:'#ff5d6c',journal:'#60a5fa',target:'#f87171',a
 function NI(n,size=24,color){return `<span class="ni" style="--nc:${color||NC[n]||'#22d3ee'}">${ico(n,size)}</span>`}
 
 const SCN=JSON.parse(document.getElementById('scenesData').textContent);
-function svgFor(id){const k=SCN[id]?id:'custom';return `<img class="scene" src="${SCN[k]}" alt="" loading="lazy" decoding="async" width="400" height="300">`}
+function svgFor(id){return DR[id] ? svgForOld(id) : `<img class="scene" src="${SCN[SCN[id]?id:'custom']}" alt="" loading="lazy" decoding="async" width="400" height="300">`}
 
 /* ================= КАТАЛОГ ================= */
 // type: w — вес×повторы, a — противовес×повторы (меньше = сложнее), t — секунды, r — повторы
