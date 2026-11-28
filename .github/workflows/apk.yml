@@ -83,8 +83,12 @@ jobs:
           EOF
           cat > $B/res/drawable/ic_fg.xml <<'EOF'
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-            <path android:pathData="M39,32h13l-15,44h-13z" android:fillColor="#FF744D"/>
-            <path android:pathData="M58,32h24l-4,12h-13l-7,20h7l3,-9h11l-7,21h-31z" android:fillColor="#FFF1DB"/>
+            <group android:pivotX="54" android:pivotY="54" android:rotation="-32">
+              <path android:pathData="M24,51h60v6h-60z" android:fillColor="#FFE6C4"/>
+              <path android:pathData="M31,42h7v24h-7z M70,42h7v24h-7z" android:fillColor="#FF794F"/>
+              <path android:pathData="M38,37h9v34h-9z M61,37h9v34h-9z" android:fillColor="#FFC08B"/>
+              <path android:pathData="M43,37h4v34h-4z M66,37h4v34h-4z" android:fillColor="#EF794F"/>
+            </group>
           </vector>
           EOF
           cat > $B/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
