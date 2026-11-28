@@ -73,3 +73,56 @@ img.scene {aspect-ratio:auto;background:#dbd9d2;object-fit:contain;border-radius
 .onb .body:has(.ic) {background:linear-gradient(to bottom,transparent 0%,var(--bg) 43%),url('workout-cover.webp') center top/100% auto no-repeat}
 .onb .ic {margin-top:65px}
 .onb .foot {padding-bottom:max(22px,env(safe-area-inset-bottom))}
+
+/* Цели и коллекция наград */
+.route-card,.rank-card,.next-award,.focus-options,.award-card {background:var(--card);border:1px solid var(--line);border-radius:14px}
+.section-kicker {font-weight:700;color:#ffb48b;font-size:11px;letter-spacing:.09em;text-transform:uppercase}
+.route-cover {padding:22px 18px 15px;min-height:148px;border-radius:13px 13px 0 0;background:linear-gradient(90deg,#151518e8,#15151880 54%,#15151818),url('pullup-goal.webp') center 35%/cover}
+.route-cover h2,.rank-card h2 {margin:6px 0;font-size:clamp(24px,7vw,33px)}
+.route-cover p {margin-top:21px;color:#eee5db;font-size:13px}
+.route-track {display:flex;gap:4px;margin-top:9px}
+.route-track i {flex:1;height:5px;border-radius:3px;background:#ffffff40}
+.route-track .current {background:#f7c466}.route-track .complete {background:#ff8253}
+.route-next {padding:16px}.route-next h3 {font-size:20px;margin:4px 0 10px}
+.route-next>p:not(.tiny) {font-size:14px;color:var(--ink2);margin:10px 0}
+.route-details {margin:12px 0 0;padding:12px 0 0;border:0;border-top:1px solid var(--line);border-radius:0}
+.route-details summary {color:#ffad85;font-size:14px}
+.focus-options {margin:12px 0;overflow:hidden}
+.focus-option {width:100%;border:0;background:none;color:var(--ink);padding:12px 14px;display:grid;grid-template-columns:38px 1fr 37px;gap:10px;align-items:center;text-align:left;font:inherit;cursor:pointer}
+.focus-option+.focus-option {border-top:1px solid var(--line)}
+.focus-option small,.next-award small {display:block;font-size:12px;color:var(--ink2)}
+.focus-icon {display:grid;place-items:center;width:38px;height:38px;background:#302a27;border-radius:11px}
+.focus-option i {height:21px;width:36px;border-radius:12px;background:#47494d;padding:3px}
+.focus-option i:before {content:"";display:block;width:15px;height:15px;border-radius:50%;background:#eee}
+.focus-option[aria-pressed=true] i {background:#ff8058}
+.focus-option[aria-pressed=true] i:before {transform:translateX(15px);background:#281e1c}
+.rank-card {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px 16px;padding:18px;background:linear-gradient(110deg,#39302a,#242426 65%);border-color:#594438}
+.rank-number {width:57px;height:62px;display:grid;place-items:center;background:linear-gradient(145deg,#fff0bf,#ff9b50 62%,#b7552c);color:#301c12;font-size:30px;font-weight:900;clip-path:polygon(50% 0,96% 17%,88% 72%,50% 100%,12% 72%,4% 17%)}
+.rank-progress {grid-column:1/-1}.rank-progress small {color:var(--ink2)}
+.next-award {margin:10px 0 0;padding:12px;width:100%;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+.next-award b {display:block;font-size:17px}.next-award .section-kicker {color:#efbd7b;font-size:10px}.next-award strong {font-size:22px;color:#e4ad78}
+.collection-title {display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:24px 0 9px}
+.collection-title h2,.collection-title h3 {margin:0}.collection-title>span,.collection-title>small {color:var(--ink2);font-size:12px}
+.award-filters {display:flex;gap:6px;flex-wrap:wrap}
+.award-filters button {font:inherit;font-size:13px;font-weight:700;color:var(--ink2);background:transparent;border:1px solid var(--line);border-radius:20px;padding:8px 13px;cursor:pointer}
+.award-filters [aria-pressed=true] {color:var(--bg);background:#f4edde;border-color:#f4edde}
+.award-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.award-card {--metal:#e1a478;display:flex;flex-direction:column;text-align:left;align-items:stretch;min-width:0;padding:12px;color:var(--ink);font:inherit;cursor:pointer}
+.tier-2 {--metal:#ccd7e0}.tier-3 {--metal:#f4c359}
+.award-card.earned {background:linear-gradient(135deg,#332c27,var(--card) 60%);border-color:#655448}
+.award-card.earned.tier-2 {background:linear-gradient(135deg,#30363b,var(--card) 60%);border-color:#535d67}
+.award-card.earned.tier-3 {background:linear-gradient(135deg,#403621,var(--card) 60%);border-color:#796438}
+.award-top {display:flex;align-items:flex-start;justify-content:space-between;gap:2px;margin-bottom:6px}
+.award-top small {font-size:10px;color:var(--metal);text-transform:uppercase;letter-spacing:.04em;padding-top:3px}
+.award-card b {line-height:1.2;font-size:15px;overflow-wrap:anywhere}
+.award-condition {margin:5px 0 12px;font-size:12px;color:var(--ink2);line-height:1.35}
+.award-status {margin-top:auto;font-size:11px;font-weight:700;color:var(--metal)}
+.award-card .bar {height:4px;margin-top:5px}
+.award-symbol * {fill:none!important;stroke:#282420!important;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.award-symbol ellipse[opacity],.award-symbol text {display:none}
+.award-emblem {flex:none;vertical-align:middle;max-width:100%}
+.award-emblem.unearned {filter:grayscale(.87);opacity:.7}
+.celebration-award {display:grid;justify-items:center;align-content:start;font-size:12px}
+.celbox {max-height:95vh;overflow:auto}
+@media(min-width:540px){.award-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:360px){.award-card{padding:9px}.award-top svg{width:46px;height:46px}}

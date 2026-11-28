@@ -256,16 +256,16 @@ const IC={
 const INAMES=['home','dumbbell','journal','target','apple','heart','pool','scale','flame','trophy','kettlebell','biceps'];
 function ico(n,size=40){return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" class="ico">${IC[n]}</svg>`}
 function medal(tier,glyph,label,size=78,locked=false){
-  const rim={1:'mB',2:'mS',3:'mG'}[tier],rib={1:['#b45309','#7c2d12'],2:['#64748b','#334155'],3:['#dc2626','#991b1b']}[tier];
-  return `<svg viewBox="0 0 80 92" width="${size}" height="${size*92/80}" class="medal ${locked?'lk':''}">
-   <path d="M24 2 H38 L33 30 H20Z" fill="${rib[0]}"/><path d="M42 2 H56 L60 30 H47Z" fill="${rib[1]}"/><path d="M27 2 H31 L27 26" stroke="#fff" stroke-opacity=".25" stroke-width="2" fill="none"/>
-   <g filter="url(#iSh)"><circle cx="40" cy="52" r="30" fill="url(#${rim})"/><circle cx="40" cy="52" r="30" fill="none" stroke="#000" stroke-opacity=".25"/>
-   ${Array.from({length:24},(_,i)=>{const a=i*15*Math.PI/180;return `<line x1="${40+Math.cos(a)*27}" y1="${52+Math.sin(a)*27}" x2="${40+Math.cos(a)*29.5}" y2="${52+Math.sin(a)*29.5}" stroke="#000" stroke-opacity=".18" stroke-width="1.4"/>`}).join('')}
-   <circle cx="40" cy="52" r="23" fill="url(#mIn)"/><circle cx="40" cy="52" r="23" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="1.2"/></g>
-   <svg x="24" y="36" width="32" height="32" viewBox="0 0 48 48">${IC[glyph]}</svg>
-   ${label?`<rect x="${40-label.length*3.6-5}" y="73" width="${label.length*7.2+10}" height="14" rx="7" fill="url(#${rim})" stroke="#000" stroke-opacity=".3"/><text x="40" y="83.5" font-size="9.5" font-weight="800" text-anchor="middle" fill="#1b1206" font-family="sans-serif">${label}</text>`:''}
-   <ellipse cx="31" cy="35" rx="9" ry="4" fill="#fff" opacity=".22" transform="rotate(-25 31 35)"/></svg>`}
-
+  const metal=['','mB','mS','mG'][tier];
+  const outline=['','M40 5 69 22V56L40 74 11 56V22Z','M21 7H59L73 24 66 55 40 75 14 55 7 24Z','M40 3 52 11 67 12 69 27 77 39 68 51 65 64 51 66 40 76 28 67 14 64 11 50 3 39 11 27 14 13 28 11Z'][tier];
+  return `<svg aria-hidden="true" class="award-emblem ${locked?'unearned':''}" viewBox="0 0 80 80" width="${size}" height="${size}">
+    <path d="${outline}" fill="url(#${metal})" stroke="#171819" stroke-width="2"/>
+    <path d="${outline}" transform="translate(6 6) scale(.85)" fill="#252322" stroke="#fff" stroke-opacity=".48"/>
+    <circle cx="40" cy="38" r="22" fill="url(#${metal})"/>
+    <svg class="award-symbol" x="27" y="25" width="26" height="26" viewBox="0 0 48 48">${IC[glyph]}</svg>
+    ${label?`<rect x="22" y="55" width="36" height="11" rx="3" fill="#292522"/><text x="40" y="63" text-anchor="middle" fill="#fff5db" font-size="8" font-weight="bold">${esc(label)}</text>`:`<path d="m34 61 6 3 6-3" fill="none" stroke="url(#${metal})" stroke-width="2"/>`}
+  </svg>`;
+}
 Object.assign(IC,{
  star:`<path d="M24 4 L29.5 17 L43.5 18 L32.8 27.2 L36.2 41 L24 33.6 L11.8 41 L15.2 27.2 L4.5 18 L18.5 17Z"/>`,
  calendar:`<rect x="6" y="9" width="36" height="33" rx="5"/><path d="M6 18 H42"/><rect x="14" y="5" width="4" height="8" rx="2"/><rect x="30" y="5" width="4" height="8" rx="2"/><path d="M16 29 L22 35 L33 23"/>`,
@@ -452,9 +452,9 @@ const CICON={treadmill:'sneaker',ellipse:'orbit',bike:'bike',rower:'oar',pool:'p
 const GOALS={
  pullup:{t:'Подтягивания',e:'pullbar',c:'#facc15',fixed:true,d:'главная цель'},
  weight:{t:'Сбросить вес',e:'scale',c:'#ff7a3d',fixed:true,d:'всегда включено'},
- abs:{t:'Пресс и бока',e:'abs',c:'#4ade80',add:{A:['ab_bench'],B:['leg_raise']},d:'доска + подъём ног'},
+ abs:{t:'Пресс и бока',e:'abs',c:'#4ade80',add:{A:['ab_bench'],B:['leg_raise']},d:'Скручивания и подъём ног'},
  arms:{t:'Руки',e:'biceps',c:'#f472b6',add:{A:['biceps_curl'],B:['triceps_pushdown']},d:'бицепс + трицепс'},
- thighs:{t:'Бёдра («уши»)',e:'leg',c:'#a78bfa',add:{A:['adductor'],B:['abductor','glute_kick']},d:'сведение, разведение, отведение'},
+ thighs:{t:'Бёдра и ягодицы',e:'leg',c:'#a78bfa',add:{A:['adductor'],B:['abductor','glute_kick']},d:'сведение, разведение, отведение'},
 };
 
 /* ================= УТИЛИТЫ ================= */
@@ -666,7 +666,7 @@ function vHome(){
 
 function homeAch(){const X=xpInfo(),n=nextAch(),got=Object.keys(S.profile.ach||{}).length;
   let h=`<div class="card lvl" data-act="goAch" style="cursor:pointer;padding:12px 14px"><div class="row between"><div class="row"><div class="lvlnum" style="width:42px;height:42px;font-size:20px">${X.lvl}</div><div><b>${X.title}</b><div class="tiny" style="color:#e9d5ff"> ${got}/${ACH.length} ачивок · ${X.xp} XP</div></div></div><span style="font-size:20px">›</span></div><div class="bar" style="margin-top:8px;background:#ffffff22"><i style="width:${Math.round(X.prog*100)}%"></i></div>`;
-  if(n){const [a,c,t]=n,T=TIER[a[4]];h+=`<div class="nextach" style="margin-top:10px">${MED(a,true,42)}<div style="flex:1"><div class="tiny" style="color:#e9d5ff">Ближайшая ачивка</div><b>${esc(a[2])}</b><div class="tiny" style="color:#f5d0fe">${esc(a[3])} · ${Math.min(c,t)}/${t}</div></div></div>`}
+  if(n){const [a,c,t]=n,T=TIER[a[4]];h+=`<div class="nextach" style="margin-top:10px">${MED(a,false,42)}<div style="flex:1"><div class="tiny" style="color:#e9d5ff">Ближайшая ачивка</div><b>${esc(a[2])}</b><div class="tiny" style="color:#f5d0fe">${esc(a[3])} · ${Math.min(c,t)}/${t}</div></div></div>`}
   return h+`</div>`}
 function vMachines(){
   const order=['legs','back','chest','arms','core','pull','cardio','pool','custom'];
@@ -712,7 +712,10 @@ function vGoal(){
   const w=curW(),ws=[...S.weights].sort((a,b)=>a.d<b.d?-1:1),{st,cur}=pullInfo();
   const tips=['Сейчас главное — вис и гравитрон. Вис — в тренировке B, гравитрон — в A.','Гравитрон: каждую неделю пробуй убрать 5 кг. В тренировку B добавлены лопаточные подтягивания.','В тренировку A добавлены негативы: 2 подхода по 2–3 медленных опускания.','Ты близко. Гравитрон с маленьким противовесом + негативы. Раз в неделю пробуй одно чистое подтягивание.','Подтягивания уже в начале тренировки A — 3–4 попытки с отдыхом 2 минуты.','Делай подходы по 1–2 — каждую неделю на 1 повтор больше.','Подходы по 2–3 + негативы в конце. До 5 — рукой подать.'];
   const goal=S.profile.goal,start=ws.length?ws[0].kg:S.profile.w,prog=start>goal?Math.max(0,Math.min(1,(start-w)/(start-goal))):0;
-  const gsel=Object.entries(GOALS).map(([k,g])=>{const on=g.fixed||S.profile.goals.includes(k);return `<button class="goalc ${on?'on':''}" style="--gc:${g.c}" data-act="${g.fixed?'':'goalT'}" data-g="${k}"><em>${NI(g.e,30,g.c)}</em><b>${g.t}</b><small>${on?'✓ ':''}${g.d}</small></button>`}).join('');
+  const gsel=Object.entries(GOALS).filter(([,g])=>g.add).map(([k,g])=>{
+    const on=S.profile.goals.includes(k);
+    return `<button class="focus-option" aria-pressed="${on}" data-act="goalT" data-g="${k}"><span class="focus-icon">${NI(g.e,24)}</span><span><b>${esc(g.t)}</b><small>${esc(g.d)}</small></span><i aria-hidden="true"></i></button>`;
+  }).join('');
   const extraCnt=S.profile.goals.filter(k=>GOALS[k]&&GOALS[k].add).length;
   const goalCard=(k,title,text,exs)=>{if(!S.profile.goals.includes(k))return '';const g=GOALS[k];
     const rows=exs.map(e=>{const h=histFor(e);const l=h[h.length-1];return `<tr><td>${esc(short(EX[e].name))}</td><td>${l?(EX[e].type==='r'?topSet(e,l.sets)+' повт.':topSet(e,l.sets)+' кг'):'ещё не было'}</td></tr>`}).join('');
@@ -720,14 +723,15 @@ function vGoal(){
   const seg=`<div class="seg" style="margin-bottom:12px"><button data-act="gmode" data-v="goals" class="${GMODE==='goals'?'on':''}">${NI('target',16)} Цели</button><button data-act="gmode" data-v="ach" class="${GMODE==='ach'?'on':''}">${NI('trophy',16)} Ачивки</button></div>`;
   if(GMODE==='ach')return header('Цели')+seg+vAch();
   return header('Цели')+seg+`
-  <p class="tiny">Нажми на цель — её упражнения добавятся в тренировки A и B.</p>
-  <div class="grid2">${gsel}</div>
-  ${extraCnt>=3?`<div class="rec y">Включено 3 доп. цели — тренировка станет длиннее (~1,5 часа с кардио). Если не успеваешь, оставь 1–2.</div>`:''}
-  <div class="card" style="border-color:#facc1555;background:linear-gradient(135deg,#facc1518,transparent)"><span class="pill" style="background:#facc1533;color:#facc15">${NI('pullbar',14)} Главная цель</span><h2 style="margin:8px 0">Научиться подтягиваться</h2>
-   ${st.map((s,i)=>`<div class="stage ${s[1]?'done':i===cur?'cur':''}"><div class="ck">${s[1]?'✓':i+1}</div><div style="flex:1"><b>${s[0]}</b>${s[2]?`<br><span class="tiny">${s[2]}</span>`:''}${!s[1]&&i===cur?`<div class="bar"><i style="width:${Math.round(Math.min(1,s[3])*100)}%"></i></div>`:''}</div></div>`).join('')}
-   ${cur>=0?`<div class="rec y">${tips[cur]}</div>`:`<div class="rec g">Цель взята! Дальше — 8–10 подтягиваний.</div>`}
-   <p class="tiny">Программа сама добавляет упражнения на турнике по мере прохождения этапов. А −10 кг веса делают подтягивание заметно легче.</p></div>
-  <div class="card" style="border-color:#ff7a3d55"><span class="pill" style="background:#ff7a3d33;color:#ffb08a">${NI('scale',14)} Вес</span>
+  <section class="route-card"><div class="route-cover"><span class="section-kicker">Главная цель</span><h2>Подтягивания</h2><p>Пройдено этапов · ${st.filter(step=>step[1]).length} из ${st.length}</p>
+  <div class="route-track" aria-hidden="true">${st.map((step,i)=>`<i class="${step[1]?'complete':i===cur?'current':''}"></i>`).join('')}</div></div>
+  <div class="route-next"><span class="section-kicker">${cur>=0?`Этап ${cur+1} из ${st.length}`:'Все этапы пройдены'}</span><h3>${cur>=0?esc(st[cur][0]):'Цель достигнута'}</h3>
+  ${cur>=0?`<div class="bar"><i style="width:${Math.round(Math.min(1,st[cur][3])*100)}%"></i></div><p class="tiny">${esc(st[cur][2]||'Следующий рубеж программы')}</p><p>${esc(tips[cur])}</p>`:'<p>Дальше — 8–10 подтягиваний.</p>'}
+  <details class="route-details"><summary>Все этапы программы</summary>${st.map((step,i)=>`<div class="stage ${step[1]?'done':i===cur?'cur':''}"><span class="ck">${step[1]?'✓':i+1}</span><div><b>${esc(step[0])}</b>${step[2]?`<div class="tiny">${esc(step[2])}</div>`:''}</div></div>`).join('')}</details></div></section>
+  <h2>Акцент тренировок</h2><p class="tiny">Выбери группы мышц, чтобы добавить упражнения в программы A и B.</p>
+  <div class="focus-options">${gsel}</div>
+  ${extraCnt>=3?'<div class="rec y">Выбраны все три группы. Тренировка с кардио займёт около 1,5 часа.</div>':''}
+  <h2>Динамика веса</h2><div class="card">
    <div class="grid3" style="margin-top:10px"><div class="tile o"><b>${r1(start)}</b><span>старт</span></div><div class="tile y"><b>${r1(w)}</b><span>сейчас</span></div><div class="tile g"><b>${goal}</b><span>цель</span></div></div>
    <div class="bar" style="margin-top:12px"><i style="width:${Math.round(prog*100)}%"></i></div>
    <p class="tiny">Здоровый темп — 0,5–1 кг в неделю. Взвешивайся утром натощак 1–2 раза в неделю, колебания ±1 кг — это вода.</p>
@@ -736,7 +740,7 @@ function vGoal(){
    <div style="margin-top:12px">${chart(ws.map(x=>({x:x.d,y:x.kg})),{unit:'кг'})}</div></div>
   ${goalCard('abs','Пресс и бока','Кубики появятся, когда уйдёт жир с живота — это в основном питание. Тренировки делают мышцы сильнее и берегут спину. Бока точечно не «сжечь» — они уходят с общим весом.',['ab_bench','leg_raise','torso_rotation'])}
   ${goalCard('arms','Руки','Руки растут и от базы: тяги нагружают бицепс, жимы — трицепс. Доп. упражнения добавляют объёма.',['biceps_curl','triceps_pushdown'])}
-  ${goalCard('thighs','Бёдра («уши»)','Честно: жир нельзя убрать из одного места тренажёром. Сведение и разведение укрепляют мышцы, а жир уходит с общим похудением — у мужчин бёдра и живот часто уходят последними. Не бросай: при −10–15 кг разница будет заметна.',['adductor','abductor','glute_kick'])}`;
+  ${goalCard('thighs','Бёдра и ягодицы','Честно: жир нельзя убрать из одного места тренажёром. Сведение и разведение укрепляют мышцы, а жир уходит с общим похудением — у мужчин бёдра и живот часто уходят последними. Не бросай: при −10–15 кг разница будет заметна.',['adductor','abductor','glute_kick'])}`;
 }
 
 function vTips(){
@@ -1139,9 +1143,9 @@ const ACH_GROUPS=[
  ]],
 ];
 const ACH=ACH_GROUPS.flatMap(g=>g[1]);
-const AICON={"food1":"apple","food7":"calendar","food30":"calendar","prot7":"biceps","first": "star", "first_cardio": "heart", "first_pool": "pool", "weigh1": "scale", "sore1": "bandage", "tour": "compass", "goals": "target", "backup": "cloud", "custom": "wrench", "w5": "dumbbell", "w10": "flame", "w25": "kettlebell", "w50": "biceps", "w100": "crown", "st2": "calendar", "st4": "calendar", "st8": "calendar", "st12": "shield", "st26": "shield", "both5": "bolt", "both20": "bolt", "l1": "sprout", "l3": "scale", "l5": "star", "l10": "target", "l15": "rocket", "l20": "trophy", "goalw": "crown", "weigh10": "chart", "hang15": "pullbar", "hang30": "pullbar", "hang60": "pullbar", "grav50": "arrowUp", "grav75": "arrowUp", "neg1": "arrowDown", "pu1": "flame", "pu3": "pullbar", "pu5": "trophy", "pu10": "crown", "ton1": "plate", "ton10": "plate", "ton50": "plate", "ton100": "plate", "inc1": "arrowUp", "inc10": "chart", "inc30": "mountain", "ex10": "compass", "ex20": "compass", "plank60": "stopwatch", "plank120": "stopwatch", "c60": "sneaker", "c300": "sneaker", "c1000": "road", "ell30": "orbit", "ell60": "orbit", "incl10": "mountain", "km10": "road", "km50": "road", "pool1k": "pool", "pool5k": "pool", "pool20k": "pool", "sore10": "moon"},ALBL={"food7":"7д","food30":"30д","prot7":"7д","w5": "5", "w10": "10", "w25": "25", "w50": "50", "w100": "100", "st2": "2н", "st4": "4н", "st8": "8н", "st12": "12н", "st26": "26н", "l1": "−1", "l3": "−3", "l5": "−5", "l10": "−10", "l15": "−15", "l20": "−20", "hang15": "15с", "hang30": "30с", "hang60": "60с", "grav50": "50%", "grav75": "75%", "pu3": "3", "pu5": "5", "pu10": "10", "ton1": "1т", "ton10": "10т", "ton50": "50т", "ton100": "100т", "inc10": "10", "inc30": "30", "ex10": "10", "ex20": "20", "plank60": "60с", "plank120": "2м", "c60": "1ч", "c300": "5ч", "c1000": "1000", "ell30": "30м", "ell60": "60м", "incl10": "10%", "km10": "10км", "km50": "50км", "pool1k": "1км", "pool5k": "5км", "pool20k": "20км", "both5": "5", "both20": "20", "weigh10": "10", "sore10": "10"},TIERC={1:'#fb923c',2:'#e5e7eb',3:'#facc15'};
+const AICON={"food1":"apple","food7":"calendar","food30":"calendar","prot7":"biceps","first": "star", "first_cardio": "heart", "first_pool": "pool", "weigh1": "scale", "sore1": "bandage", "tour": "compass", "goals": "target", "backup": "cloud", "custom": "wrench", "w5": "dumbbell", "w10": "flame", "w25": "kettlebell", "w50": "biceps", "w100": "crown", "st2": "calendar", "st4": "calendar", "st8": "calendar", "st12": "shield", "st26": "shield", "both5": "bolt", "both20": "bolt", "l1": "sprout", "l3": "scale", "l5": "star", "l10": "target", "l15": "rocket", "l20": "trophy", "goalw": "crown", "weigh10": "chart", "hang15": "pullbar", "hang30": "pullbar", "hang60": "pullbar", "grav50": "arrowUp", "grav75": "arrowUp", "neg1": "arrowDown", "pu1": "flame", "pu3": "pullbar", "pu5": "trophy", "pu10": "crown", "ton1": "plate", "ton10": "plate", "ton50": "plate", "ton100": "plate", "inc1": "arrowUp", "inc10": "chart", "inc30": "mountain", "ex10": "compass", "ex20": "compass", "plank60": "stopwatch", "plank120": "stopwatch", "c60": "sneaker", "c300": "sneaker", "c1000": "road", "ell30": "orbit", "ell60": "orbit", "incl10": "mountain", "km10": "road", "km50": "road", "pool1k": "pool", "pool5k": "pool", "pool20k": "pool", "sore10": "moon"},ALBL={"food7":"7д","food30":"30д","prot7":"7д","w5": "5", "w10": "10", "w25": "25", "w50": "50", "w100": "100", "st2": "2н", "st4": "4н", "st8": "8н", "st12": "12н", "st26": "26н", "l1": "−1", "l3": "−3", "l5": "−5", "l10": "−10", "l15": "−15", "l20": "−20", "hang15": "15с", "hang30": "30с", "hang60": "60с", "grav50": "50%", "grav75": "75%", "pu3": "3", "pu5": "5", "pu10": "10", "ton1": "1т", "ton10": "10т", "ton50": "50т", "ton100": "100т", "inc10": "10", "inc30": "30", "ex10": "10", "ex20": "20", "plank60": "60с", "plank120": "2м", "c60": "1ч", "c300": "5ч", "c1000": "1000", "ell30": "30м", "ell60": "60м", "incl10": "10%", "km10": "10км", "km50": "50км", "pool1k": "1км", "pool5k": "5км", "pool20k": "20км", "both5": "5", "both20": "20", "weigh10": "10", "sore10": "10"};
 ACH.forEach(a=>a[1]=AICON[a[0]]||'star');
-const MED=(a,done,size)=>`<span class="ni" style="--nc:${done?TIERC[a[4]]:'#5b6475'}">${medal(a[4],a[1],ALBL[a[0]]||'',size)}</span>`;
+const MED=(a,done,size)=>medal(a[4],a[1],ALBL[a[0]]||'',size,!done);
 function achStats(){
   const g=gyms(),s={workouts:g.filter(hasStrength).length,cardioN:0,poolN:0,cardioMin:0,poolM:0,maxPool:0,maxEll:0,maxIncline:0,km:0,ton:0,plank:0,both:0,inc:0};
   const exs=new Set();
@@ -1176,16 +1180,32 @@ function checkAch(celebrate=true){
   return fresh}
 function nextAch(){const s=achStats(),ach=S.profile.ach||{};let best=null,bp=-1;
   for(const a of ACH){if(ach[a[0]])continue;const [c,t]=a[5](s);const p=Math.min(1,c/t);if(p>bp&&p<1){bp=p;best=[a,c,t]}}return best}
-function badge(a,done,c,t){const T=TIER[a[4]];
-  return `<button class="badge ${done?'':'lock'}" data-act="achInfo" data-id="${a[0]}">${MED(a,done,62)}<b>${esc(a[2])}</b>${done?`<small>${T.n}</small>`:`<div class="bar sm"><i style="width:${Math.round(Math.min(1,c/t)*100)}%"></i></div>`}</button>`}
+let awardFilter='all';
+function badge(a,done,c,t){
+  return `<button class="award-card tier-${a[4]} ${done?'earned':'pending'}" data-act="achInfo" data-id="${a[0]}">
+    <span class="award-top">${MED(a,done,58)}<small>${TIER[a[4]].n}</small></span>
+    <b>${esc(a[2])}</b><span class="award-condition">${esc(a[3])}</span>
+    <span class="award-status">${done?'✓ Получено':Math.min(c,t)+' / '+t}</span>
+    ${done?'':`<span class="bar"><i style="width:${Math.round(Math.min(1,c/t)*100)}%"></i></span>`}</button>`;
+}
 function vAch(){
-  const s=achStats(),ach=S.profile.ach||{},X=xpInfo(),got=ACH.filter(a=>ach[a[0]]).length;
-  let h=`<div class="card lvl"><div class="row between"><div><div class="tiny" style="color:#e9d5ff">Уровень ${X.lvl}</div><h2 style="margin:2px 0 0;font-size:22px">${X.title}</h2></div><div class="lvlnum">${X.lvl}</div></div>
-   <div class="bar" style="margin-top:10px;background:#ffffff22"><i style="width:${Math.round(X.prog*100)}%"></i></div><div class="tiny" style="color:#e9d5ff;margin-top:4px">${X.xp} XP${X.next?` · до следующего уровня ${X.next-X.xp} XP`:' · максимум!'}</div>
-   <div class="tiny" style="color:#e9d5ff;margin-top:6px"> ${got} из ${ACH.length} ачивок · XP дают ачивки (бронза 10, серебро 25, золото 50) и каждая тренировка (5)</div></div>`;
-  for(const [gname,list] of ACH_GROUPS){const n=list.filter(a=>ach[a[0]]).length;
-    h+=`<h2>${gname} <span class="tiny">${n}/${list.length}</span></h2><div class="bgrid">${list.map(a=>{const [c,t]=a[5](s);return badge(a,!!ach[a[0]],c,t)}).join('')}</div>`}
-  return h}
+  const stats=achStats(),ach=S.profile.ach||{},X=xpInfo(),got=ACH.filter(a=>ach[a[0]]).length;
+  const next=nextAch();
+  let h=`<section class="rank-card"><span class="rank-number">${X.lvl}</span><div><span class="section-kicker">Уровень ${X.lvl}</span><h2>${esc(X.title)}</h2></div>
+  <div class="rank-progress"><div class="row between"><b>${X.xp} XP</b><small>${X.next?'До уровня '+(X.lvl+1)+' · '+(X.next-X.xp)+' XP':'Максимальный уровень'}</small></div><div class="bar"><i style="width:${Math.round(X.prog*100)}%"></i></div></div></section>`;
+  if(next){const [a,c,t]=next;h+=`<button class="next-award" data-act="achInfo" data-id="${a[0]}">${MED(a,true,64)}<span><small class="section-kicker">Ближайшая награда</small><b>${esc(a[2])}</b><small>${esc(a[3])} · ${Math.min(c,t)}/${t}</small></span><strong aria-hidden="true">›</strong></button>`}
+  h+=`<div class="collection-title"><h2>Коллекция</h2><span>${got} из ${ACH.length}</span></div>
+  <div class="award-filters">${[['all','Все'],['earned','Получены'],['pending','Впереди']].map(([id,title])=>`<button data-act="awardFilter" data-v="${id}" aria-pressed="${awardFilter===id}">${title}</button>`).join('')}</div>`;
+  let visible=0;
+  for(const [name,list] of ACH_GROUPS){
+    const group=list.filter(a=>awardFilter==='all'||(awardFilter==='earned')===!!ach[a[0]]);
+    if(!group.length)continue;
+    visible+=group.length;
+    h+=`<div class="collection-title group-title"><h3>${esc(name)}</h3><small>${list.filter(a=>ach[a[0]]).length} / ${list.length}</small></div><div class="award-grid">${group.map(a=>{const [c,t]=a[5](stats);return badge(a,!!ach[a[0]],c,t)}).join('')}</div>`;
+  }
+  if(!visible)h+=`<p class="card">${awardFilter==='earned'?'Здесь появятся полученные награды.':'Все награды уже в коллекции.'}</p>`;
+  return h+'<p class="tiny">За тренировку начисляется 5 XP. Бронзовая награда даёт 10 XP, серебряная — 25 XP, золотая — 50 XP.</p>';
+}
 function achModal(id){const a=ACH.find(x=>x[0]===id);if(!a)return;const s=achStats(),[c,t]=a[5](s),ach=S.profile.ach||{},T=TIER[a[4]],done=ach[id];
   modal(`<div style="text-align:center;padding:10px 0">${MED(a,!!done,110)}
    <h2 style="margin:14px 0 4px">${esc(a[2])}</h2><p class="muted">${esc(a[3])}</p><span class="pill" style="background:${T.c2}55;color:${T.c1}">${T.n} · +${T.xp} XP</span>
@@ -1199,7 +1219,7 @@ function renderCel(){if(!CELQ.length){$('#cel').innerHTML='';return}const list=C
   $('#cel').innerHTML=`<div class="cel"><div class="conf">${conf}</div><div class="celbox">
     <div class="tiny" style="letter-spacing:.12em;text-transform:uppercase;color:#fde68a">${list.length===1?'Новая ачивка!':'Новые ачивки: '+list.length}</div>
     ${one?`<div class="pop" style="margin:14px auto">${MED(one,true,120)}</div><h1>${esc(one[2])}</h1><p class="muted">${esc(one[3])}</p><span class="pill" style="background:${T.c2}66;color:${T.c1}">${T.n} · +${T.xp} XP</span>`
-      :`<div class="bgrid" style="margin:16px 0">${list.slice(0,9).map(a=>badge(a,true,1,1)).join('')}</div>${list.length>9?`<p class="tiny">и ещё ${list.length-9}…</p>`:''}`}
+      :`<div class="bgrid" style="margin:16px 0">${list.slice(0,9).map(a=>`<div class="celebration-award">${MED(a,true,46)}<b>${esc(a[2])}</b></div>`).join('')}</div>${list.length>9?`<p class="tiny">и ещё ${list.length-9}…</p>`:''}`}
     <p style="margin-top:14px;font-weight:800">Уровень ${X.lvl} · ${X.title}</p><div class="bar" style="margin:6px 30px"><i style="width:${Math.round(X.prog*100)}%"></i></div>
     <button class="btn acc full" data-act="celClose" style="margin-top:16px">Круто! </button></div></div>`}
 
@@ -1237,6 +1257,7 @@ document.addEventListener('click',async e=>{
      view.showModal();break;
    }
    case 'artClose':$('#artView').close();break;
+   case 'awardFilter':awardFilter=el.dataset.v;render();break;
    case 'gmode':GMODE=el.dataset.v;render();break;
    case 'goAch':TAB='goal';GMODE='ach';render();window.scrollTo(0,0);break;
    case 'achInfo':achModal(el.dataset.id);break;
