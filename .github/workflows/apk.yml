@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      prerelease:
+        description: Опубликовать APK ветки как предварительный выпуск
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
@@ -25,6 +30,7 @@ jobs:
           B=a/app/src/main
           mkdir -p $B/java/ru/brainyex/gym $B/assets $B/res/mipmap-anydpi-v26 $B/res/drawable
           cp index.html $B/assets/index.html
+          cp -R assets $B/assets/
           echo "$KS" | base64 -d > a/gym.jks
           cat > a/settings.gradle <<'EOF'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
@@ -72,31 +78,17 @@ jobs:
           EOF
           cat > $B/res/drawable/ic_bg.xml <<'EOF'
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-            <path android:pathData="M0,0 H108 V108 H0 Z" android:fillColor="#FF0B0E14"/>
-            <path android:pathData="M54,54 m-46,0 a46,46 0 1,0 92,0 a46,46 0 1,0 -92,0" android:fillColor="#141A2B"/>
-            <path android:pathData="M54,54 m-34,0 a34,34 0 1,0 68,0 a34,34 0 1,0 -68,0" android:fillColor="#1A1430"/>
+            <path android:pathData="M0,0h108v108h-108z" android:fillColor="#222325"/>
           </vector>
           EOF
           cat > $B/res/drawable/ic_fg.xml <<'EOF'
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-            <path android:pathData="M54,27 A27,27 0 1,1 53.99,27 Z" android:strokeColor="#22FF2BD6" android:strokeWidth="7.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
-            <path android:pathData="M54,27 A27,27 0 1,1 53.99,27 Z" android:strokeColor="#55FF2BD6" android:strokeWidth="4.2" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
-            <path android:pathData="M54,27 A27,27 0 1,1 53.99,27 Z" android:strokeColor="#FFFFD0F4" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
-            <path android:pathData="M33,43 H38 V65 H33 Z" android:strokeColor="#2222D3EE" android:strokeWidth="7.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
-            <path android:pathData="M33,43 H38 V65 H33 Z" android:strokeColor="#5522D3EE" android:strokeWidth="4.2" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
-            <path android:pathData="M33,43 H38 V65 H33 Z" android:strokeColor="#FFD9FBFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
-            <path android:pathData="M39,46.5 H44 V61.5 H39 Z" android:strokeColor="#2222D3EE" android:strokeWidth="7.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
-            <path android:pathData="M39,46.5 H44 V61.5 H39 Z" android:strokeColor="#5522D3EE" android:strokeWidth="4.2" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
-            <path android:pathData="M39,46.5 H44 V61.5 H39 Z" android:strokeColor="#FFD9FBFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
-            <path android:pathData="M44,54 H64" android:strokeColor="#2222D3EE" android:strokeWidth="7.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
-            <path android:pathData="M44,54 H64" android:strokeColor="#5522D3EE" android:strokeWidth="4.2" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
-            <path android:pathData="M44,54 H64" android:strokeColor="#FFD9FBFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
-            <path android:pathData="M64,46.5 H69 V61.5 H64 Z" android:strokeColor="#2222D3EE" android:strokeWidth="7.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
-            <path android:pathData="M64,46.5 H69 V61.5 H64 Z" android:strokeColor="#5522D3EE" android:strokeWidth="4.2" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
-            <path android:pathData="M64,46.5 H69 V61.5 H64 Z" android:strokeColor="#FFD9FBFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
-            <path android:pathData="M70,43 H75 V65 H70 Z" android:strokeColor="#2222D3EE" android:strokeWidth="7.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
-            <path android:pathData="M70,43 H75 V65 H70 Z" android:strokeColor="#5522D3EE" android:strokeWidth="4.2" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
-            <path android:pathData="M70,43 H75 V65 H70 Z" android:strokeColor="#FFD9FBFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+            <group android:pivotX="54" android:pivotY="54" android:rotation="-32">
+              <path android:pathData="M24,51h60v6h-60z" android:fillColor="#FFE6C4"/>
+              <path android:pathData="M31,42h7v24h-7z M70,42h7v24h-7z" android:fillColor="#FF794F"/>
+              <path android:pathData="M38,37h9v34h-9z M61,37h9v34h-9z" android:fillColor="#FFC08B"/>
+              <path android:pathData="M43,37h4v34h-4z M66,37h4v34h-4z" android:fillColor="#EF794F"/>
+            </group>
           </vector>
           EOF
           cat > $B/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
@@ -125,7 +117,7 @@ jobs:
             @Override
             protected void onCreate(Bundle state) {
               super.onCreate(state);
-              int bg = Color.parseColor("#0e1014");
+              int bg = Color.parseColor("#141517");
               getWindow().setStatusBarColor(bg);
               getWindow().setNavigationBarColor(bg);
               web = new WebView(this);
@@ -177,12 +169,24 @@ jobs:
           cd a
           gradle --no-daemon assembleRelease
           cp app/build/outputs/apk/release/app-release.apk ../MoyZal-v1.${{ github.run_number }}.apk
+      - name: Verify signed APK and offline assets
+        run: |
+          apk=$(ls MoyZal-*.apk)
+          build_tools="$ANDROID_HOME/build-tools/34.0.0"
+          "$build_tools/apksigner" verify --verbose "$apk"
+          "$build_tools/aapt" dump badging "$apk" | grep "^package: name='ru.brainyex.gym'"
+          for resource in index.html $(find assets -type f); do
+            unzip -p "$apk" "assets/$resource" | cmp - "$resource"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: apk
           path: MoyZal-*.apk
       - uses: softprops/action-gh-release@v2
+        if: github.ref == 'refs/heads/main' || inputs.prerelease
         with:
+          prerelease: ${{ github.ref != 'refs/heads/main' }}
+          make_latest: ${{ github.ref == 'refs/heads/main' }}
           tag_name: v1.${{ github.run_number }}
           name: Мой зал 1.${{ github.run_number }}
           files: MoyZal-*.apk
