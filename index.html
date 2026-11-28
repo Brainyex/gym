@@ -212,7 +212,7 @@ const GRP={
   legs:{t:'Ноги и ягодицы',c:'#ff7a3d',pc:'#ea6a2f'},
   back:{t:'Спина',c:'#a78bfa',pc:'#7c5ce0'},
   chest:{t:'Грудь и плечи',c:'#ff5d8f',pc:'#e0457a'},
-  arms:{t:'Руки',c:'#f472b6',pc:'#d9539c'},
+  arms:{t:'Укрепить руки',c:'#f472b6',pc:'#d9539c'},
   core:{t:'Пресс и бока',c:'#4ade80',pc:'#22a35a'},
   pull:{t:'Турник — путь к подтягиваниям',c:'#facc15',pc:'#c9a20e'},
   cardio:{t:'Кардио',c:'#38bdf8',pc:'#1f8fc7'},
@@ -452,9 +452,13 @@ const CICON={treadmill:'sneaker',ellipse:'orbit',bike:'bike',rower:'oar',pool:'p
 const GOALS={
  pullup:{t:'Подтягивания',e:'pullbar',c:'#facc15',fixed:true,d:'главная цель'},
  weight:{t:'Сбросить вес',e:'scale',c:'#ff7a3d',fixed:true,d:'всегда включено'},
- abs:{t:'Пресс и бока',e:'abs',c:'#4ade80',add:{A:['ab_bench'],B:['leg_raise']},d:'Скручивания и подъём ног'},
- arms:{t:'Руки',e:'biceps',c:'#f472b6',add:{A:['biceps_curl'],B:['triceps_pushdown']},d:'бицепс + трицепс'},
+ waist:{t:'Уменьшить талию',e:'target',c:'#ff9f70',add:{A:['torso_rotation'],B:['plank']},d:'Обхват талии и устойчивость корпуса'},
+ abs:{t:'Укрепить пресс',e:'abs',c:'#4ade80',add:{A:['ab_bench'],B:['leg_raise']},d:'Скручивания и подъём ног'},
+ arms:{t:'Укрепить руки',e:'biceps',c:'#f472b6',add:{A:['biceps_curl'],B:['triceps_pushdown']},d:'бицепс + трицепс'},
  thighs:{t:'Бёдра и ягодицы',e:'leg',c:'#a78bfa',add:{A:['adductor'],B:['abductor','glute_kick']},d:'сведение, разведение, отведение'},
+ back:{t:'Укрепить спину',e:'pullbar',c:'#ecba69',add:{A:['seated_row'],B:['lat_pulldown']},d:'Горизонтальная и верхняя тяга'},
+ chest:{t:'Укрепить грудные мышцы',e:'dumbbell',c:'#ff815b',add:{A:['incline_press'],B:['pec_deck']},d:'Наклонный жим и сведение рук'},
+ legs:{t:'Стать сильнее в ногах',e:'kettlebell',c:'#e7ba7d',add:{A:['leg_ext'],B:['seat_leg_press']},d:'Разгибание ног и жим сидя'},
 };
 
 /* ================= УТИЛИТЫ ================= */
@@ -707,6 +711,29 @@ function vLog(){
    <textarea id="imp" rows="3" placeholder="Вставь сюда сохранённый текст для восстановления" style="margin-top:10px"></textarea><button class="btn sm" data-act="import" style="margin-top:6px">Восстановить из текста</button></details>`;
 }
 
+function waistPanel(){
+  const log=S.profile.waistCm||{};
+  const dates=Object.keys(log).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(log[d])).sort();
+  const last=dates[dates.length-1];
+  const change=last?r1(log[last]-log[dates[0]]):0;
+  return `<section class="card waist-panel"><h3>Обхват талии</h3>
+    <p>Упражнения на кор укрепляют мышцы живота. На обхват талии влияют общий уровень жира и колебания в течение дня.</p>
+    ${last?`<div class="waist-reading"><b>${log[last].toLocaleString('ru-RU')} см</b><small>${fmtD(last)}${dates.length>1?' · '+(change>0?'+':'')+change.toLocaleString('ru-RU')+' см от первого замера':''}</small></div>`:''}
+    <p class="tiny">Измеряй стоя после обычного выдоха, каждый раз на одной высоте. Держи ленту горизонтально, без натяжения.</p>
+    <label class="f" for="waistCm">Сегодняшний замер, см</label><div class="row"><input id="waistCm" type="text" inputmode="decimal" placeholder="Например, 92,5" value="${Number.isFinite(log[today()])?log[today()]:''}"><button class="btn acc" data-act="saveWaist">Записать</button></div>
+    ${dates.length>1?chart(dates.map(x=>({x,y:log[x]})),{unit:'см'}):''}
+    ${dates.length?`<details><summary>История замеров · ${dates.length}</summary><table class="t">${dates.reverse().map(d=>`<tr><td>${fmtD(d)}</td><td>${log[d].toLocaleString('ru-RU')} см</td></tr>`).join('')}</table></details>`:''}</section>`;
+}
+
+function trainingGoalCard(key){
+  const g=GOALS[key];
+  const row=(id,day)=>{
+    const h=histFor(id),last=h[h.length-1],exercise=EX[id];
+    const unit={w:'кг',r:'повт.',t:'с',a:'кг противовеса'}[exercise.type];
+    return `<button class="goal-exercise" data-act="info" data-ex="${id}">${svgFor(id)}<span><small>${day}</small><b>${esc(short(exercise.name))}</b><small>${last?'Последний результат · '+topSet(id,last.sets)+' '+unit:'Пока нет записей'}</small></span><i aria-hidden="true">›</i></button>`;
+  };
+  return `<section class="card goal-program"><h3>${esc(g.t)}</h3>${['A','B'].map(day=>g.add[day].map(id=>row(id,'Тренировка '+day)).join('')).join('')}${key==='abs'?row('torso_rotation','Дополнительное упражнение'):''}</section>`;
+}
 let GMODE='goals';
 function vGoal(){
   const w=curW(),ws=[...S.weights].sort((a,b)=>a.d<b.d?-1:1),{st,cur}=pullInfo();
@@ -716,10 +743,7 @@ function vGoal(){
     const on=S.profile.goals.includes(k);
     return `<button class="focus-option" aria-pressed="${on}" data-act="goalT" data-g="${k}"><span class="focus-icon">${NI(g.e,24)}</span><span><b>${esc(g.t)}</b><small>${esc(g.d)}</small></span><i aria-hidden="true"></i></button>`;
   }).join('');
-  const extraCnt=S.profile.goals.filter(k=>GOALS[k]&&GOALS[k].add).length;
-  const goalCard=(k,title,text,exs)=>{if(!S.profile.goals.includes(k))return '';const g=GOALS[k];
-    const rows=exs.map(e=>{const h=histFor(e);const l=h[h.length-1];return `<tr><td>${esc(short(EX[e].name))}</td><td>${l?(EX[e].type==='r'?topSet(e,l.sets)+' повт.':topSet(e,l.sets)+' кг'):'ещё не было'}</td></tr>`}).join('');
-    return `<div class="card" style="border-color:${g.c}55"><span class="pill" style="background:${g.c}33;color:${g.c}">${NI(g.e,14,g.c)} ${title}</span><p style="margin-top:8px;font-size:14px">${text}</p><table class="t">${rows}</table></div>`};
+  const activeGoals=S.profile.goals.filter(k=>GOALS[k]?.add);
   const seg=`<div class="seg" style="margin-bottom:12px"><button data-act="gmode" data-v="goals" class="${GMODE==='goals'?'on':''}">${NI('target',16)} Цели</button><button data-act="gmode" data-v="ach" class="${GMODE==='ach'?'on':''}">${NI('trophy',16)} Ачивки</button></div>`;
   if(GMODE==='ach')return header('Цели')+seg+vAch();
   return header('Цели')+seg+`
@@ -728,9 +752,11 @@ function vGoal(){
   <div class="route-next"><span class="section-kicker">${cur>=0?`Этап ${cur+1} из ${st.length}`:'Все этапы пройдены'}</span><h3>${cur>=0?esc(st[cur][0]):'Цель достигнута'}</h3>
   ${cur>=0?`<div class="bar"><i style="width:${Math.round(Math.min(1,st[cur][3])*100)}%"></i></div><p class="tiny">${esc(st[cur][2]||'Следующий рубеж программы')}</p><p>${esc(tips[cur])}</p>`:'<p>Дальше — 8–10 подтягиваний.</p>'}
   <details class="route-details"><summary>Все этапы программы</summary>${st.map((step,i)=>`<div class="stage ${step[1]?'done':i===cur?'cur':''}"><span class="ck">${step[1]?'✓':i+1}</span><div><b>${esc(step[0])}</b>${step[2]?`<div class="tiny">${esc(step[2])}</div>`:''}</div></div>`).join('')}</details></div></section>
-  <h2>Акцент тренировок</h2><p class="tiny">Выбери группы мышц, чтобы добавить упражнения в программы A и B.</p>
+  <h2>Мои цели</h2><p class="tiny">Включи цель, чтобы добавить упражнения в программы A и B и видеть свои результаты.</p>
   <div class="focus-options">${gsel}</div>
-  ${extraCnt>=3?'<div class="rec y">Выбраны все три группы. Тренировка с кардио займёт около 1,5 часа.</div>':''}
+  ${activeGoals.length>=3?`<p class="rec y">С выбранными целями в плане A — ${programFor('A').length} упражнений, в плане B — ${programFor('B').length}.</p>`:''}
+  ${activeGoals.includes('waist')?waistPanel():''}
+  ${activeGoals.map(trainingGoalCard).join('')}
   <h2>Динамика веса</h2><div class="card">
    <div class="grid3" style="margin-top:10px"><div class="tile o"><b>${r1(start)}</b><span>старт</span></div><div class="tile y"><b>${r1(w)}</b><span>сейчас</span></div><div class="tile g"><b>${goal}</b><span>цель</span></div></div>
    <div class="bar" style="margin-top:12px"><i style="width:${Math.round(prog*100)}%"></i></div>
@@ -738,9 +764,7 @@ function vGoal(){
    <div class="row"><input id="wIn" type="number" inputmode="decimal" step="0.1" placeholder="Вес, кг"><button class="btn acc" data-act="saveW">Записать</button></div>
    <div class="row" style="margin-top:8px"><label class="f" style="margin:0;white-space:nowrap">Целевой вес</label><input type="number" inputmode="decimal" value="${goal}" data-act="goal" style="max-width:110px"></div>
    <div style="margin-top:12px">${chart(ws.map(x=>({x:x.d,y:x.kg})),{unit:'кг'})}</div></div>
-  ${goalCard('abs','Пресс и бока','Кубики появятся, когда уйдёт жир с живота — это в основном питание. Тренировки делают мышцы сильнее и берегут спину. Бока точечно не «сжечь» — они уходят с общим весом.',['ab_bench','leg_raise','torso_rotation'])}
-  ${goalCard('arms','Руки','Руки растут и от базы: тяги нагружают бицепс, жимы — трицепс. Доп. упражнения добавляют объёма.',['biceps_curl','triceps_pushdown'])}
-  ${goalCard('thighs','Бёдра и ягодицы','Честно: жир нельзя убрать из одного места тренажёром. Сведение и разведение укрепляют мышцы, а жир уходит с общим похудением — у мужчин бёдра и живот часто уходят последними. Не бросай: при −10–15 кг разница будет заметна.',['adductor','abductor','glute_kick'])}`;
+`;
 }
 
 function vTips(){
@@ -1296,6 +1320,13 @@ document.addEventListener('click',async e=>{
    case 'del':{e.stopPropagation();if(el.dataset.c!=='1'){el.dataset.c='1';el.textContent='Точно удалить?';return}const s=S.sessions.find(x=>x.id===el.dataset.id);S.sessions=S.sessions.filter(x=>x.id!==el.dataset.id);if(s)persist([monthId(s.date)]);OPEN=null;render();break}
    case 'logmode':LOGMODE=el.dataset.v;render();break;
    case 'goalT':{const g=el.dataset.g,gs=S.profile.goals;S.profile.goals=gs.includes(g)?gs.filter(x=>x!==g):gs.concat(g);persist(['profile']);render();toast(S.profile.goals.includes(g)?'Упражнения добавлены в тренировки':'Цель выключена');checkAch();break}
+   case 'saveWaist':{
+     const raw=$('#waistCm').value.trim().replace(',','.');
+     const cm=Number(raw);
+     if(!/^\d{1,3}(?:\.\d)?$/.test(raw)||cm<=0){toast('Введи обхват в сантиметрах, например 92,5');break}
+     S.profile.waistCm={...S.profile.waistCm,[today()]:cm};
+     persist(['profile']);render();toast('Замер талии сохранён');break;
+   }
    case 'saveW':if(saveWeight($('#wIn').value))render();break;
    case 'saveW2':if(saveWeight($('#wIn2').value)){closeModal();render()}break;
    case 'export':{S.profile.flags.backup=1;persist(['profile']);setTimeout(checkAch,800);const txt=JSON.stringify(S);if(window.Android&&Android.share){Android.share(txt);break}try{await navigator.clipboard.writeText(txt);toast('Скопировано — вставь в заметки')}catch(_){const t=$('#imp');t.value=txt;t.select();toast('Скопируй текст из поля')}break}

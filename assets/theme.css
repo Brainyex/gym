@@ -126,3 +126,11 @@ img.scene {aspect-ratio:auto;background:#dbd9d2;object-fit:contain;border-radius
 .celbox {max-height:95vh;overflow:auto}
 @media(min-width:540px){.award-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:360px){.award-card{padding:9px}.award-top svg{width:46px;height:46px}}
+.goal-program h3,.waist-panel h3 {margin:0 0 10px}
+.goal-exercise {width:100%;display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:12px;text-align:left;background:none;color:var(--ink);border:0;border-top:1px solid var(--line);font:inherit;padding:10px 0;cursor:pointer}
+.goal-exercise img.scene {height:48px;object-fit:contain}
+.goal-exercise b,.goal-exercise small,.waist-reading small {display:block}
+.goal-exercise small,.waist-reading small {font-size:12px;color:var(--ink2)}
+.goal-exercise i {color:var(--o);font-size:21px}
+.waist-reading {margin:12px 0}.waist-reading b {font-size:27px}
+.waist-panel label {margin-top:12px}
