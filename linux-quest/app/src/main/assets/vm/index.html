@@ -8,9 +8,9 @@
 const $=id=>document.getElementById(id);
 const missions=[
  {task:'Создай каталог /tmp/lq01 и файл /tmp/lq01/report.txt с единственной строкой ready.',setup:'rm -rf /tmp/lq01',check:'[ -d /tmp/lq01 ] && [ -f /tmp/lq01/report.txt ] && [ "$(cat /tmp/lq01/report.txt)" = ready ]'},
- {task:'Установи права 640 на /tmp/lq02/report.txt. Можно использовать числовую или символьную запись chmod.',setup:'mkdir -p /tmp/lq02; touch /tmp/lq02/report.txt; chmod 777 /tmp/lq02/report.txt',check:'[ "$(stat -c %a /tmp/lq02/report.txt)" = 640 ]'},
+ {task:'Установи права 640 на /tmp/lq02/report.txt. Можно использовать числовую или символьную запись chmod.',setup:'mkdir -p /tmp/lq02; touch /tmp/lq02/report.txt; chmod 777 /tmp/lq02/report.txt',check:"ls -ld /tmp/lq02/report.txt | grep -q '^-rw-r----- '"},
  {task:'Из /tmp/lq03/app.log сохрани только строки ERROR в /tmp/lq03/errors.txt.',setup:"mkdir -p /tmp/lq03; printf 'INFO boot\\nERROR disk\\nWARN cpu\\nERROR network\\n' > /tmp/lq03/app.log; rm -f /tmp/lq03/errors.txt",check:"[ -f /tmp/lq03/errors.txt ] && grep ERROR /tmp/lq03/app.log | cmp -s - /tmp/lq03/errors.txt"},
- {task:'Создай gzip-архив /tmp/lq04/backup.tar.gz с файлом data.txt из /tmp/lq04. Проверяется содержимое архива.',setup:"mkdir -p /tmp/lq04; printf 'backup-ok\\n' > /tmp/lq04/data.txt; rm -f /tmp/lq04/backup.tar.gz",check:'[ -f /tmp/lq04/backup.tar.gz ] && (tar -xzOf /tmp/lq04/backup.tar.gz data.txt 2>/dev/null || tar -xzOf /tmp/lq04/backup.tar.gz ./data.txt 2>/dev/null || tar -xzOf /tmp/lq04/backup.tar.gz tmp/lq04/data.txt 2>/dev/null) | grep -qx backup-ok'}
+ {task:'Создай gzip-архив /tmp/lq04/backup.tar.gz с файлом data.txt из /tmp/lq04. Можно использовать tar -cf - и gzip через pipe. Проверяется содержимое архива.',setup:"mkdir -p /tmp/lq04; printf 'backup-ok\\n' > /tmp/lq04/data.txt; rm -f /tmp/lq04/backup.tar.gz",check:'[ -f /tmp/lq04/backup.tar.gz ] && (gzip -dc /tmp/lq04/backup.tar.gz | tar -xOf - data.txt 2>/dev/null || gzip -dc /tmp/lq04/backup.tar.gz | tar -xOf - ./data.txt 2>/dev/null || gzip -dc /tmp/lq04/backup.tar.gz | tar -xOf - tmp/lq04/data.txt 2>/dev/null) | grep -qx backup-ok'}
 ];
 let emu,buffer='',line='',ready=false,active=-1,pending=null,flush=false,history=[],position=0;
 function draw(){flush=false;$('terminal').value=buffer;$('terminal').scrollTop=$('terminal').scrollHeight;}
