@@ -4,3 +4,12 @@ android {
  compileSdk 35
  defaultConfig { applicationId 'ru.linuxquest'; minSdk 23; targetSdk 34; versionCode 1; versionName '1.0' }
 }
+
+android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir("generated/vmAssets"))
+tasks.register("prepareLinuxVm", Exec) {
+ workingDir rootProject.projectDir
+ commandLine "bash", "prepare-vm.sh", layout.buildDirectory.dir("generated/vmAssets/vm").get().asFile.absolutePath
+ outputs.dir(layout.buildDirectory.dir("generated/vmAssets/vm"))
+ inputs.file(rootProject.file("prepare-vm.sh"))
+}
+tasks.named("preBuild").configure { dependsOn("prepareLinuxVm") }
