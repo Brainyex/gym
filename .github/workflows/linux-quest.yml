@@ -3,7 +3,6 @@ on:
   workflow_dispatch:
   push:
     branches: [linux-quest]
-    paths: ['linux-quest/**', '.github/workflows/linux-quest.yml']
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -23,5 +22,6 @@ jobs:
       - run: gradle -p linux-quest :app:assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
+          if-no-files-found: error
           name: Linux-Quest-APK
           path: linux-quest/app/build/outputs/apk/debug/app-debug.apk
