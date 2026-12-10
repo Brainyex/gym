@@ -71,7 +71,52 @@ function openLab(i){fx("connect");labId=i;labStep=0;labBusy=false;labToken++;con
 function labTask(){const l=labs[labId];document.getElementById('task').innerHTML='<div class="tag">ШАГ '+(labStep+1)+' / '+l.steps.length+'</div><p>'+esc(l.steps[labStep][2])+'</p><div class="xp"><i style="width:'+labStep/l.steps.length*100+'%"></i></div>'}
 function showHint(){if(labStep<labs[labId].steps.length)appendLine('Подсказка: '+labs[labId].steps[labStep][0],'cmd')}
 function appendLine(t,cls=''){const out=document.getElementById('out');if(!out)return;const div=document.createElement('div');div.className=cls;div.textContent=t;out.appendChild(div);out.scrollTop=out.scrollHeight}
-function runCmd(){if(labBusy||labStep>=labs[labId].steps.length)return;const input=document.getElementById('cmd'),value=input.value.trim().replace(/\s+/g,' ');if(!value)return;fx('connect');input.value='';if(value==='clear'){document.getElementById('out').textContent='';return}appendLine('trainee@node-01:~$ '+value,'cmd');if(value==='help'){appendLine('Введи команду, соответствующую текущему заданию. Нажми «Подсказка», если не знаешь синтаксис.');return}const step=labs[labId].steps[labStep];if(value!==step[0]){fx('bad');appendLine('Команда не соответствует текущему шагу. Проверь условие или воспользуйся подсказкой.','err');return}labBusy=true;document.getElementById('run').disabled=true;const token=labToken;const output=step[1]||'(команда выполнена без вывода)';const lines=output.split('\n');let n=0;function type(){if(token!==labToken||!document.getElementById('out'))return;if(n<lines.length){appendLine(lines[n++],'type');setTimeout(type,100);return}labStep++;fx('good');labBusy=false;document.getElementById('run').disabled=false;if(labStep<labs[labId].steps.length){appendLine('✓ Шаг выполнен','cmd');labTask();return}const first=!st.labs.includes(labId);if(first){fx('level');st.labs.push(labId);st.xp+=30;save()}document.getElementById('task').innerHTML='<h2 class="success">✓ Миссия выполнена</h2>';input.disabled=true;document.getElementById('run').disabled=true;document.getElementById('hint').disabled=true;document.getElementById('labSuccess').innerHTML='<div class="panel"><h2>🏆 '+(first?'+30 XP':'Повтор пройден')+'</h2><p>Лаборатория успешно завершена.</p><button class="primary" onclick="labMenu()">Следующая миссия →</button></div>'}type()}
+// The terminal is a simulator; validate command intent rather than exact spelling.
+function shellWords(s){
+ const a=[];let w='',quote='',active=false;
+ for(let i=0;i<s.length;i++){const c=s[i];if(c==='\\'&&quote!=="'"){if(++i>=s.length)return null;w+=s[i];active=true;continue}if(quote){if(c===quote)quote='';else w+=c;continue}if(c==="'"||c==='"'){quote=c;active=true;continue}if(/[;|&<>$`]/.test(c))return null;if(/\s/.test(c)){if(active){a.push(w);w='';active=false}}else{w+=c;active=true}}
+ if(quote)return null;if(active)a.push(w);return a;
+}
+function matchCommand(value,expected){
+ let a=shellWords(value);if(!a||!a.length)return false;if(a[0]==='sudo')a.shift();
+ const cmd=a.shift();if(!cmd)return false;
+ if(cmd===expected.split(' ')[0]&&a.join(' ')===expected.split(' ').slice(1).join(' '))return true;
+ function flags(args,allowed,aliases={},argFlags=[]){
+  let f=new Set(),p=[],opts={},end=false;
+  for(let i=0;i<args.length;i++){let x=args[i];if(x==='--'&&!end){end=true;continue}
+   if(!end&&x.startsWith('--')){let [k,...rest]=x.split('=');let v=aliases[k];if(v===undefined)return null;if(argFlags.includes(v)){let n=rest.length?rest.join('='):args[++i];if(n===undefined||n==='')return null;opts[v]=n;f.add(v)}else{if(rest.length)return null;for(let c of v){if(!allowed.includes(c))return null;f.add(c)}}}
+   else if(!end&&x.startsWith('-')&&x!=='-'){for(let j=1;j<x.length;j++){let c=x[j];if(!allowed.includes(c))return null;f.add(c);if(argFlags.includes(c)){let n=x.slice(j+1)||args[++i];if(n===undefined||n==='')return null;opts[c]=n;break}}}else p.push(x)
+  }return {f,p,opts};
+ }
+ const same=(p,...v)=>p.length===v.length&&p.every((x,i)=>x===v[i]);
+ const file=(p,name)=>p.length===1&&(p[0]===name||p[0]==='./'+name);
+ const has=(r,...v)=>r&&v.every(x=>r.f.has(x));
+ let r;
+ switch(expected){
+ case 'pwd':r=flags(a,'LP',{'--logical':'L','--physical':'P'});return !!r&&!r.p.length;
+ case 'ls -la':r=flags(a,'aAlhFitrSdUvn1',{'--all':'a','--almost-all':'A','--human-readable':'h','--classify':'F','--reverse':'r'});return !!r&&(r.f.has('a')||r.f.has('A'))&&!r.f.has('d')&&(!r.p.length||same(r.p,'.')||same(r.p,'./'));
+ case 'ls -l report.txt':r=flags(a,'aAlhFitrSdUvn',{'--all':'a','--almost-all':'A','--human-readable':'h','--classify':'F','--reverse':'r'});return !!r&&r.f.has('l')&&file(r.p,'report.txt');
+ case 'chmod 640 report.txt':r=flags(a,'vfc',{'--verbose':'v','--changes':'c','--silent':'f','--quiet':'f'});return !!r&&r.p.length===2&&['640','0640','u=rw,g=r,o=','a=,u=rw,g=r','u=rw,g=r,o-rwx'].includes(r.p[0])&&file(r.p.slice(1),'report.txt');
+ case 'df -h':r=flags(a,'hHTaPlkBm',{'--human-readable':'h','--si':'H','--print-type':'T','--all':'a','--portability':'P','--local':'l','--block-size':'B'},['B']);return !!r&&(!r.p.length||same(r.p,'/'));
+ case 'df -i':r=flags(a,'ihHTaPl',{'--inodes':'i','--human-readable':'h','--si':'H','--print-type':'T','--all':'a','--portability':'P','--local':'l'});return !!r&&r.f.has('i')&&(!r.p.length||same(r.p,'/'));
+ case 'lsof +L1':r=flags(a,'nPV');return !!r&&same(r.p,'+L1');
+ case 'systemctl status nginx':r=flags(a,'lq',{'--full':'l','--quiet':'q','--no-pager':'','--no-legend':''});return !!r&&(same(r.p,'status','nginx')||same(r.p,'status','nginx.service'));
+ case 'journalctl -u nginx -n 50':r=flags(a,'unxebqr',{'--unit':'u','--lines':'n','--no-pager':'q','--reverse':'r','--boot':'b','--catalog':'x','--pager-end':'e'},['u','n']);return !!r&&!r.p.length&&['nginx','nginx.service'].includes(r.opts.u)&&(!r.opts.n||(/^\d+$/.test(r.opts.n)&&Number(r.opts.n)>0));
+ case 'ss -lntp':r=flags(a,'lntpuae46H',{'--listening':'l','--numeric':'n','--tcp':'t','--processes':'p','--udp':'u','--all':'a','--extended':'e','--ipv4':'4','--ipv6':'6','--no-header':'H'});return !!r&&!r.p.length&&!r.f.has('6')&&r.f.has('p')&&(r.f.has('l')||r.f.has('a'))&&(r.f.has('t')||!r.f.has('u'));
+ case 'ip addr':r=flags(a,'46brsdo',{'--brief':'b','--oneline':'o','--details':'d'});return !!r&&!r.f.has('6')&&['addr','address','a'].includes(r.p[0])&&(r.p.length===1||r.p.length===2&&['show','sh'].includes(r.p[1])||r.p.length===3&&['show','sh'].includes(r.p[1])&&r.p[2]==='eth0'||r.p.length===4&&['show','sh'].includes(r.p[1])&&r.p[2]==='dev'&&r.p[3]==='eth0');
+ case 'ip route':r=flags(a,'4sdo');return !!r&&['route','r'].includes(r.p[0])&&(r.p.length===1||r.p.length===2&&['show','sh','list'].includes(r.p[1]));
+ case 'getent hosts example.com':return same(a,'hosts','example.com')||same(a,'ahosts','example.com')||same(a,'ahostsv4','example.com');
+ case 'uptime':r=flags(a,'');return !!r&&!r.p.length;
+ case 'ps aux':{let sort=a.filter(x=>x.startsWith('--sort='));let args=a.filter(x=>!x.startsWith('--sort='));if(sort.some(x=>!/^--sort=[+-]?(pcpu|%cpu|pid|comm|pmem|%mem)$/.test(x)))return false;if(args.length===1&&/^[aux]+$/.test(args[0]))return ['a','u','x'].every(c=>args[0].includes(c));return false}
+ case 'free -h':r=flags(a,'hbkmgwt',{'--human':'h','--bytes':'b','--kibi':'k','--mebi':'m','--gibi':'g','--wide':'w','--total':'t'});return !!r&&!r.p.length;
+ case 'cat app.log':r=flags(a,'nbAsETv',{'--number':'n','--number-nonblank':'b','--show-all':'A','--squeeze-blank':'s'});return !!r&&file(r.p,'app.log');
+ case 'grep ERROR app.log':r=flags(a,'inFHE',{'--ignore-case':'i','--line-number':'n','--fixed-strings':'F','--with-filename':'H','--extended-regexp':'E'});return !!r&&r.p.length===2&&(r.p[0]==='ERROR'||r.f.has('i')&&r.p[0].toUpperCase()==='ERROR')&&file(r.p.slice(1),'app.log');
+ case 'lsblk -f':r=flags(a,'flaJpb',{'--fs':'f','--list':'l','--all':'a','--json':'J','--paths':'p','--bytes':'b'});return !!r&&r.f.has('f')&&(!r.p.length||same(r.p,'/dev/sda')||same(r.p,'/dev/sda1'));
+ default:return false;
+ }
+}
+
+function runCmd(){if(labBusy||labStep>=labs[labId].steps.length)return;const input=document.getElementById('cmd'),value=input.value.trim();if(!value)return;fx('connect');input.value='';if(value==='clear'){document.getElementById('out').textContent='';return}appendLine('trainee@node-01:~$ '+value,'cmd');if(value==='help'){appendLine('Введи команду, соответствующую текущему заданию. Нажми «Подсказка», если не знаешь синтаксис.');return}const step=labs[labId].steps[labStep];if(!matchCommand(value,step[0])){fx('bad');appendLine('Команда не решает текущую задачу или пока не поддерживается симулятором. Проверь аргументы или воспользуйся подсказкой.','err');return}labBusy=true;document.getElementById('run').disabled=true;const token=labToken;if(value!==step[0])appendLine('✓ Эквивалентная команда принята. Вывод учебного сценария приведён в стандартном формате.','cmd');const output=step[1]||'(команда выполнена без вывода)';const lines=output.split('\n');let n=0;function type(){if(token!==labToken||!document.getElementById('out'))return;if(n<lines.length){appendLine(lines[n++],'type');setTimeout(type,100);return}labStep++;fx('good');labBusy=false;document.getElementById('run').disabled=false;if(labStep<labs[labId].steps.length){appendLine('✓ Шаг выполнен','cmd');labTask();return}const first=!st.labs.includes(labId);if(first){fx('level');st.labs.push(labId);st.xp+=30;save()}document.getElementById('task').innerHTML='<h2 class="success">✓ Миссия выполнена</h2>';input.disabled=true;document.getElementById('run').disabled=true;document.getElementById('hint').disabled=true;document.getElementById('labSuccess').innerHTML='<div class="panel"><h2>🏆 '+(first?'+30 XP':'Повтор пройден')+'</h2><p>Лаборатория успешно завершена.</p><button class="primary" onclick="labMenu()">Следующая миссия →</button></div>'}type()}
 
 const audioDefaults={enabled:true,theme:'night',music:35,effects:45};
 st.audio=Object.assign({},audioDefaults,st.audio||{});
@@ -102,6 +147,7 @@ function audioSettings(){clearInterval(timer);labToken++;app.innerHTML=back()+`<
 
 home();
 </script></html>
+
 
 
 
