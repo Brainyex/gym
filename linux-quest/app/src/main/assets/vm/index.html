@@ -1,32 +1,336 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
-*{box-sizing:border-box}body{margin:0;background:#0b1420;color:#d6e9dd;font:14px monospace}h3{color:#8fe9cf;margin:10px 0}button,input,select,textarea{font:inherit;color:inherit;background:#172a3d;border:2px solid #426178;border-radius:0;padding:9px}button{cursor:pointer;min-height:42px}button:disabled{opacity:.45}select,input{width:100%}textarea{width:100%;height:310px;background:#080e17;color:#a7f6bb;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.35;padding:10px}p{margin:8px 0;line-height:1.4}.row{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}.row button{flex:1}.tag{font-size:12px;color:#efc375}.panel{border:2px solid #426178;padding:10px;margin-top:8px}.ok{color:#8fe9cf}</style>
-<div class="tag">● OFFLINE · 128 MB RAM · BUSYBOX</div><h3 id="status">Загрузка Linux…</h3><p>Настоящее ядро внутри виртуальной машины. Изменения временные; перезапуск очищает VM.</p>
-<textarea id="terminal" readonly aria-label="Вывод Linux" spellcheck="false"></textarea>
-<form id="command"><input id="cmd" aria-label="Команда Linux" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="uname -a"><div class="row"><button id="send" disabled>Ввод ↵</button><button type="button" id="interrupt" disabled>Ctrl+C</button><button type="button" id="clear">Очистить</button><button type="button" id="retry">Перезапуск</button></div></form>
-<div class="panel"><div class="tag">МИССИИ / ПРОВЕРКА СОСТОЯНИЯ</div><select id="mission"><option value="0">01 · Создать каталог и файл</option><option value="1">02 · Настроить права</option><option value="2">03 · Отфильтровать лог</option><option value="3">04 · Архивирование</option></select><p id="task"></p><div class="row"><button id="setup" disabled>Начать миссию</button><button id="check" disabled>Проверить</button></div><p id="result" role="status"></p></div>
-<script src="libv86.js"></script><script>
-const $=id=>document.getElementById(id);
-const missions=[
- {task:'Создай каталог /tmp/lq01 и файл /tmp/lq01/report.txt с единственной строкой ready.',setup:'rm -rf /tmp/lq01',check:'[ -d /tmp/lq01 ] && [ -f /tmp/lq01/report.txt ] && [ "$(cat /tmp/lq01/report.txt)" = ready ]'},
- {task:'Установи права 640 на /tmp/lq02/report.txt. Можно использовать числовую или символьную запись chmod.',setup:'mkdir -p /tmp/lq02; touch /tmp/lq02/report.txt; chmod 777 /tmp/lq02/report.txt',check:"ls -ld /tmp/lq02/report.txt | grep -q '^-rw-r----- '"},
- {task:'Из /tmp/lq03/app.log сохрани только строки ERROR в /tmp/lq03/errors.txt.',setup:"mkdir -p /tmp/lq03; printf 'INFO boot\\nERROR disk\\nWARN cpu\\nERROR network\\n' > /tmp/lq03/app.log; rm -f /tmp/lq03/errors.txt",check:"[ -f /tmp/lq03/errors.txt ] && grep ERROR /tmp/lq03/app.log | cmp -s - /tmp/lq03/errors.txt"},
- {task:'Создай gzip-архив /tmp/lq04/backup.tar.gz с файлом data.txt из /tmp/lq04. Можно использовать tar -cf - и gzip через pipe. Проверяется содержимое архива.',setup:"mkdir -p /tmp/lq04; printf 'backup-ok\\n' > /tmp/lq04/data.txt; rm -f /tmp/lq04/backup.tar.gz",check:'[ -f /tmp/lq04/backup.tar.gz ] && (gzip -dc /tmp/lq04/backup.tar.gz | tar -xOf - data.txt 2>/dev/null || gzip -dc /tmp/lq04/backup.tar.gz | tar -xOf - ./data.txt 2>/dev/null || gzip -dc /tmp/lq04/backup.tar.gz | tar -xOf - tmp/lq04/data.txt 2>/dev/null) | grep -qx backup-ok'}
-];
-let emu,buffer='',line='',ready=false,active=-1,pending=null,flush=false,history=[],position=0;
-function draw(){flush=false;$('terminal').value=buffer;$('terminal').scrollTop=$('terminal').scrollHeight;}
-function output(byte){let char=String.fromCharCode(byte);if(char==='\r')return;if(char==='\b'){buffer=buffer.slice(0,-1);line=line.slice(0,-1)}else{buffer=(buffer+char).slice(-24000);line=(line+char).slice(-2000)}
- if(!flush){flush=true;requestAnimationFrame(draw)}
- if(!ready&&(/~% $/.test(line)||/#[ ]$/.test(line))){ready=true;$('status').textContent='● Linux запущен';['send','interrupt','setup'].forEach(id=>$(id).disabled=false)}
- if(char==='\n'){const clean=line.trim();if(pending&&(clean===pending.token+':OK'||clean===pending.token+':NO')){const ok=clean.endsWith(':OK'),type=pending.type;clearTimeout(pending.timeout);pending=null;$('setup').disabled=false;$('check').disabled=active<0;if(type==='setup'){if(!ok)active=-1;$('result').textContent=ok?'Миссия подготовлена. Выполни задание.':'Не удалось подготовить миссию.';$('check').disabled=!ok}else{$('result').textContent=ok?'✓ Миссия выполнена! Состояние Linux подтверждено.':'Пока нет: проверь состояние файлов.'}}line=''}
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Живой Linux</title>
+<style>
+/**
+ * Copyright (c) 2014 The xterm.js authors. All rights reserved.
+ * Copyright (c) 2012-2013, Christopher Jeffrey (MIT License)
+ * https://github.com/chjj/term.js
+ * @license MIT
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ *
+ * Originally forked from (with the author's permission):
+ *   Fabrice Bellard's javascript vt100 for jslinux:
+ *   http://bellard.org/jslinux/
+ *   Copyright (c) 2011 Fabrice Bellard
+ *   The original design remains. The terminal itself
+ *   has been extended to include xterm CSI codes, among
+ *   other features.
+ */
+
+/**
+ *  Default styles for xterm.js
+ */
+
+.xterm {
+    cursor: text;
+    position: relative;
+    user-select: none;
+    -ms-user-select: none;
+    -webkit-user-select: none;
 }
-function send(s){if(emu)emu.serial0_send(s)}
-function action(type,cmd){if(!ready||pending)return;const suffix=Math.random().toString(36).slice(2),token='LQ'+suffix;pending={type,token,timeout:setTimeout(()=>{pending=null;$('setup').disabled=false;$('check').disabled=active<0;$('result').textContent='Нет ответа. Проверь, что терминал находится в shell.'},12000)};$('setup').disabled=true;$('check').disabled=true;send("if ( "+cmd+" ); then printf '\\nLQ%s:OK\\n' '"+suffix+"'; else printf '\\nLQ%s:NO\\n' '"+suffix+"'; fi\n")}
-function start(){try{if(typeof V86!=='function')throw Error('Движок не найден');emu=new V86({wasm_path:'v86.wasm',memory_size:128*1024*1024,bios:{url:'seabios.bin'},vga_bios:{url:'vgabios.bin'},bzimage:{url:'linux.bin',async:false},filesystem:{},cmdline:'tsc=reliable mitigations=off random.trust_cpu=on',autostart:true,disable_keyboard:true,disable_mouse:true,disable_speaker:true});emu.add_listener('serial0-output-byte',output);setTimeout(()=>{if(!ready){$('status').textContent='Загрузка затянулась — можно попробовать Enter';$('send').disabled=false;$('interrupt').disabled=false}},45000)}catch(e){$('status').textContent='Ошибка VM: '+e.message}}
-$('command').onsubmit=e=>{e.preventDefault();let s=$('cmd').value;if(s){history.push(s);position=history.length}send(s+'\n');$('cmd').value='';$('cmd').focus()};
-$('cmd').onkeydown=e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();position=Math.max(0,Math.min(history.length,position+(e.key==='ArrowUp'?-1:1)));$('cmd').value=history[position]||''}};
-$('interrupt').onclick=()=>send('\x03');$('clear').onclick=()=>{buffer='';draw()};$('retry').onclick=()=>{if(confirm('Сбросить виртуальный Linux? Все изменения пропадут.'))location.reload()};
-$('mission').onchange=()=>{$('task').textContent=missions[+$('mission').value].task;$('check').disabled=true;active=-1;$('result').textContent='Нажми «Начать миссию».'};
-$('setup').onclick=()=>{active=+$('mission').value;action('setup',missions[active].setup)};
-$('check').onclick=()=>{if(active>=0)action('check',missions[active].check)};
-$('mission').onchange();window.addEventListener('pagehide',()=>{if(emu)emu.destroy()});start();
+
+.xterm.focus,
+.xterm:focus {
+    outline: none;
+}
+
+.xterm .xterm-helpers {
+    position: absolute;
+    top: 0;
+    /**
+     * The z-index of the helpers must be higher than the canvases in order for
+     * IMEs to appear on top.
+     */
+    z-index: 5;
+}
+
+.xterm .xterm-helper-textarea {
+    padding: 0;
+    border: 0;
+    margin: 0;
+    /* Move textarea out of the screen to the far left, so that the cursor is not visible */
+    position: absolute;
+    opacity: 0;
+    left: -9999em;
+    top: 0;
+    width: 0;
+    height: 0;
+    z-index: -5;
+    /** Prevent wrapping so the IME appears against the textarea at the correct position */
+    white-space: nowrap;
+    overflow: hidden;
+    resize: none;
+}
+
+.xterm .composition-view {
+    /* TODO: Composition position got messed up somewhere */
+    background: #000;
+    color: #FFF;
+    display: none;
+    position: absolute;
+    white-space: nowrap;
+    z-index: 1;
+}
+
+.xterm .composition-view.active {
+    display: block;
+}
+
+.xterm .xterm-viewport {
+    /* On OS X this is required in order for the scroll bar to appear fully opaque */
+    background-color: #000;
+    overflow-y: scroll;
+    cursor: default;
+    position: absolute;
+    right: 0;
+    left: 0;
+    top: 0;
+    bottom: 0;
+}
+
+.xterm .xterm-screen {
+    position: relative;
+}
+
+.xterm .xterm-screen canvas {
+    position: absolute;
+    left: 0;
+    top: 0;
+}
+
+.xterm .xterm-scroll-area {
+    visibility: hidden;
+}
+
+.xterm-char-measure-element {
+    display: inline-block;
+    visibility: hidden;
+    position: absolute;
+    top: 0;
+    left: -9999em;
+    line-height: normal;
+}
+
+.xterm.enable-mouse-events {
+    /* When mouse events are enabled (eg. tmux), revert to the standard pointer cursor */
+    cursor: default;
+}
+
+.xterm.xterm-cursor-pointer,
+.xterm .xterm-cursor-pointer {
+    cursor: pointer;
+}
+
+.xterm.column-select.focus {
+    /* Column selection mode */
+    cursor: crosshair;
+}
+
+.xterm .xterm-accessibility:not(.debug),
+.xterm .xterm-message {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    z-index: 10;
+    color: transparent;
+    pointer-events: none;
+}
+
+.xterm .xterm-accessibility-tree:not(.debug) *::selection {
+  color: transparent;
+}
+
+.xterm .xterm-accessibility-tree {
+  user-select: text;
+  white-space: pre;
+}
+
+.xterm .live-region {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+.xterm-dim {
+    /* Dim should not apply to background, so the opacity of the foreground color is applied
+     * explicitly in the generated class and reset to 1 here */
+    opacity: 1 !important;
+}
+
+.xterm-underline-1 { text-decoration: underline; }
+.xterm-underline-2 { text-decoration: double underline; }
+.xterm-underline-3 { text-decoration: wavy underline; }
+.xterm-underline-4 { text-decoration: dotted underline; }
+.xterm-underline-5 { text-decoration: dashed underline; }
+
+.xterm-overline {
+    text-decoration: overline;
+}
+
+.xterm-overline.xterm-underline-1 { text-decoration: overline underline; }
+.xterm-overline.xterm-underline-2 { text-decoration: overline double underline; }
+.xterm-overline.xterm-underline-3 { text-decoration: overline wavy underline; }
+.xterm-overline.xterm-underline-4 { text-decoration: overline dotted underline; }
+.xterm-overline.xterm-underline-5 { text-decoration: overline dashed underline; }
+
+.xterm-strikethrough {
+    text-decoration: line-through;
+}
+
+.xterm-screen .xterm-decoration-container .xterm-decoration {
+	z-index: 6;
+	position: absolute;
+}
+
+.xterm-screen .xterm-decoration-container .xterm-decoration.xterm-decoration-top-layer {
+	z-index: 7;
+}
+
+.xterm-decoration-overview-ruler {
+    z-index: 8;
+    position: absolute;
+    top: 0;
+    right: 0;
+    pointer-events: none;
+}
+
+.xterm-decoration-top {
+    z-index: 2;
+    position: relative;
+}
+*{box-sizing:border-box}
+body{margin:0;color:#e3eff2;background:#101b2b;font:15px/1.35 monospace}
+section{padding:10px;border:1px solid #49667e}
+select,button{font:inherit;color:inherit;background:#203449;border:1px solid #54728a;min-height:42px;padding:6px 9px}
+select{max-width:100%;width:100%;margin-bottom:4px} p{margin:6px 0;overflow-wrap:anywhere}
+button:disabled,select:disabled{opacity:.55}
+#result{color:#ffd08c}#result.good{color:#99f5ba}
+#screen{height:275px;background:#07101b;border:2px solid #517187;padding:5px;overflow:hidden}
+.xterm{height:100%}.controls{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+#status{color:#94ebc7;font-size:13px;margin:6px}
+</style>
+<section><select id="mission" aria-label="Задание" disabled>
+<option value="-1">Свободный терминал</option><option>Каталог и файл</option><option>Права доступа</option><option>Строки ошибок</option><option>Резервная копия</option></select>
+<p id="task">Коснись консоли и набери команду. Enter выполнит её.</p>
+<button id="check" hidden>Проверить задание</button><p id="result" aria-live="polite"></p></section>
+<p id="status" role="status">Загрузка Linux…</p>
+<div id="screen" aria-label="Интерактивная консоль Linux"></div>
+<div class="controls"><button id="enter">Enter ↵</button><button id="tab">Tab</button><button id="interrupt">Ctrl+C</button><button id="previous" aria-label="Предыдущая команда">↑</button><button id="restart">Сброс VM</button></div>
+<script src="libv86.js"></script><script src="xterm.js"></script><script>
+const byId = id => document.getElementById(id);
+const missions = [
+ {task:'Создай /tmp/lq01/report.txt с одной строкой ready.',prepare:'mkdir -p /tmp',
+  rules:[['[ -d /tmp/lq01 ]','Создай каталог /tmp/lq01.'],['[ -f /tmp/lq01/report.txt ]','Каталог есть. Создай в нём report.txt.'],['awk \'NR != 1 || $0 != "ready" {bad=1} END {exit (bad || NR != 1)}\' /tmp/lq01/report.txt','Файл найден. В нём должна быть одна строка ready.']]},
+ {task:'Выставь права 640 на /tmp/lq02/report.txt.',prepare:'mkdir -p /tmp/lq02 && touch /tmp/lq02/report.txt && chmod 777 /tmp/lq02/report.txt',
+  rules:[['[ -f /tmp/lq02/report.txt ]','Файл report.txt отсутствует.'],["ls -ld /tmp/lq02/report.txt | grep -q '^-rw-r----- '",'Нужны права rw-r----- (640). Проверь их через ls -l.']]},
+ {task:'Запиши строки ERROR из /tmp/lq03/app.log в /tmp/lq03/errors.txt в исходном порядке.',prepare:"mkdir -p /tmp/lq03 && printf 'INFO boot\\nERROR disk\\nWARN cpu\\nERROR network\\n' > /tmp/lq03/app.log",
+  rules:[['[ -f /tmp/lq03/errors.txt ]','Файл errors.txt ещё не создан.'],["printf 'ERROR disk\\nERROR network\\n' | cmp -s - /tmp/lq03/errors.txt",'Сверь строки и их порядок через grep ERROR /tmp/lq03/app.log.']]},
+ {task:'Упакуй /tmp/lq04/data.txt в /tmp/lq04/backup.tar.gz. Используй tar и gzip.',prepare:"mkdir -p /tmp/lq04 && printf 'backup-ok\\n' > /tmp/lq04/data.txt",
+  rules:[['[ -s /tmp/lq04/backup.tar.gz ]','Нужен непустой файл backup.tar.gz.'],['gzip -t /tmp/lq04/backup.tar.gz','Проверь сжатие gzip.'],["(for name in data.txt ./data.txt tmp/lq04/data.txt; do gzip -dc /tmp/lq04/backup.tar.gz | tar -xOf - \"$name\" 2>/dev/null && exit 0; done) | cmp -s - /tmp/lq04/data.txt",'Проверь имя и содержимое data.txt внутри архива.']]}
+];
+const terminal = new Terminal({fontSize:15, cursorBlink:true, scrollback:800, disableStdin:true,
+ theme:{background:'#07101b',foreground:'#c2e9ce',cursor:'#ffce82'}});
+terminal.open(byId('screen'));
+terminal.textarea.setAttribute('aria-label','Ввод в консоли Linux');
+function resize(){
+ const box=byId('screen'), canvas=document.createElement('canvas').getContext('2d');
+ canvas.font=terminal.options.fontSize+'px '+terminal.options.fontFamily;
+ terminal.resize(Math.max(20,Math.floor((box.clientWidth-24)/Math.ceil(canvas.measureText('W').width))),14);
+}
+new ResizeObserver(resize).observe(byId('screen'));
+let vm, online=false, starting=false, tail='', sequence=0, busy=false;
+const initialized=new Set(), encoder=new TextEncoder(), decoder=new TextDecoder();
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function send(text){if(online)vm.serial_send_bytes(0,encoder.encode(text))}
+terminal.onData(send);
+byId('screen').addEventListener('click',()=>terminal.focus());
+for(const [id,key] of [['enter','\r'],['tab','\t'],['interrupt','\x03'],['previous','\x1b[A']]){
+ byId(id).onclick=()=>{terminal.focus();send(key)};
+}
+// One guest worker performs mission operations over the private VM's 9p share.
+const worker='cd /mnt || exit 1\ni=1\nwhile :; do\n if test -f "q$i"; then\n sh "q$i" </dev/null > "tmp$i" 2>/dev/null\n mv "tmp$i" "r$i"\n rm -f "q$i"\n i=$((i+1))\n else sleep 1; fi\ndone\n';
+async function request(script){
+ const n=++sequence;
+ await vm.create_file('/q'+n,encoder.encode(script+'\n'));
+ for(let i=0;i<80;i++){
+  await pause(150);
+  let data;
+  try{data=await vm.read_file('/r'+n)}catch(e){continue}
+  if(data && data.length)return decoder.decode(data).trim();
+ }
+ throw Error('Проверка не ответила. Повтори попытку.');
+}
+function feedback(text,ok=false){byId('result').textContent=text;byId('result').className=ok?'good':''}
+function selected(){return byId('mission').selectedIndex-1}
+async function missionAction(prepare){
+ if(busy)return;
+ const id=selected(), mission=missions[id];
+ byId('check').hidden=!mission;
+ byId('task').textContent=mission?mission.task:'Коснись консоли и набери команду. Enter выполнит её.';
+ feedback('');if(!mission)return;
+ busy=true;byId('mission').disabled=byId('check').disabled=true;
+ try{
+  if(!initialized.has(id)){
+   feedback('Подготовка файлов…');
+   if(await request('if ('+mission.prepare+'); then echo OK; else echo FAIL; fi')!=='OK')throw Error('Не удалось подготовить файлы. Выбери миссию повторно.');
+   initialized.add(id);
+  }
+  if(prepare){feedback('Выполни задание в консоли и нажми «Проверить задание».');return}
+  feedback('Проверяю файлы…');
+  const script=mission.rules.map(([test],i)=>'('+test+') || { echo '+i+'; exit; }').join('\n')+'\necho OK';
+  const reply=await request(script);
+  if(reply==='OK')feedback('✓ Задание выполнено.',true);
+  else feedback(mission.rules[reply]?.[1]||'Не удалось прочитать результат проверки.');
+ }catch(e){feedback(e.message)}finally{busy=false;byId('mission').disabled=byId('check').disabled=false}
+}
+byId('mission').onchange=()=>missionAction(true);
+byId('check').onclick=()=>missionAction(false);
+byId('restart').onclick=()=>{if(confirm('Сбросить VM и удалить файлы этой сессии?'))location.reload()};
+async function initialize(){
+ await vm.create_file('/quest-worker',encoder.encode(worker));
+ vm.serial0_send("sh /mnt/quest-worker </dev/null >/dev/null 2>&1 & printf '\\nREADY%s\\n' VM\n");
+}
+function bootByte(byte){
+ if(online){pushByte(byte);return}
+ tail=(tail+String.fromCharCode(byte)).slice(-300);
+ if(!starting && tail.endsWith('~% ')){
+  starting=true;initialize().catch(e=>byId('status').textContent=e.message);
+ }else if(starting && /\nREADYVM\r?\n$/.test(tail)){
+  online=true;terminal.options.disableStdin=false;
+  byId('mission').disabled=false;byId('status').textContent='● Linux готов';
+ }
+}
+let bytes=[],scheduled=false;
+function pushByte(byte){
+ bytes.push(byte);
+ if(!scheduled){scheduled=true;requestAnimationFrame(()=>{terminal.write(Uint8Array.from(bytes));bytes=[];scheduled=false})}
+}
+try{
+ vm=new V86({wasm_path:'v86.wasm',memory_size:128*1024*1024,bios:{url:'seabios.bin'},vga_bios:{url:'vgabios.bin'},bzimage:{url:'linux.bin'},filesystem:{},cmdline:'tsc=reliable mitigations=off random.trust_cpu=on',autostart:true,disable_keyboard:true,disable_mouse:true,disable_speaker:true});
+ vm.add_listener('serial0-output-byte',bootByte);
+ setTimeout(()=>{if(!online)byId('status').textContent='Linux пока загружается. При зависании нажми «Сброс VM».'},45000);
+}catch(e){byId('status').textContent='Ошибка запуска: '+e.message}
+window.addEventListener('pagehide',()=>vm?.destroy());
 </script></html>

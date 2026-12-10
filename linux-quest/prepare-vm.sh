@@ -13,4 +13,10 @@ get https://raw.githubusercontent.com/copy/v86/master/bios/vgabios.bin vgabios.b
 get https://i.copy.sh/buildroot-bzimage68.bin linux.bin
 get https://raw.githubusercontent.com/copy/v86/master/LICENSE V86-LICENSE.txt
 get https://raw.githubusercontent.com/copy/v86/master/LICENSE.MIT V86-LICENSE-MIT.txt
+archive=$(mktemp)
+trap 'rm -f "$archive"' EXIT
+curl -fsSL --retry 3 https://registry.npmjs.org/@xterm/xterm/-/xterm-5.5.0.tgz -o "$archive"
+echo "bd954fa721872170188cc5d7e83e88db3c83c9a18a4e8d24c2783d26491f59d2  $archive" | sha256sum -c -
+tar -xOf "$archive" package/lib/xterm.js > "$out/xterm.js"
+tar -xOf "$archive" package/LICENSE > "$out/XTERM-LICENSE.txt"
 (cd "$out"; sha256sum *.bin *.wasm *.js > SHA256SUMS.txt)
